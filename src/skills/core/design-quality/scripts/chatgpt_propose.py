@@ -239,16 +239,20 @@ def read_answer(page: str) -> str:
         '(() => { const t = [...document.querySelectorAll("[data-content-search-turn-key]")].pop();'
         ' return t ? t.innerText : "" })()',
     )
-    answer = turn.split("ChatGPT dijo:", 1)[-1].strip()
+    # An image-only reply has no "ChatGPT dijo:" turn; the last turn is then
+    # the user's own prompt, which was saved as the critique on 2026-11-28.
+    answer = turn.split("ChatGPT dijo:", 1)[1].strip() if "ChatGPT dijo:" in turn else ""
     if len(answer) >= 200:
         return answer
     # The answer turn can lack the turn-key attribute (seen 2026-10-15); the
-    # page text after the last "ChatGPT dijo:" still holds it.
+    # page text after the last "ChatGPT dijo:" still holds it, but only when
+    # that label comes after the last user turn.
     return js(
         page,
         '(() => { const t = document.body.innerText; const i = t.lastIndexOf("ChatGPT dijo:");'
+        ' const u = t.lastIndexOf("Tú dijiste:");'
         ' const e = t.lastIndexOf("ChatGPT puede cometer errores");'
-        ' return i < 0 ? "" : t.slice(i + 13, e > i ? e : undefined).trim() })()',
+        ' return i < 0 || i < u ? "" : t.slice(i + 13, e > i ? e : undefined).trim() })()',
     )
 
 
