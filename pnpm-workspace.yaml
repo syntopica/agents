@@ -5,7 +5,9 @@ blockExoticSubdeps: true
 autoInstallPeers: false
 minimumReleaseAgeExclude:
   # Reviewed source and the OIDC-published tarball match the verified release.
-  - '@syntopica/quality-config@0.15.0 || 0.16.0'
+  - '@syntopica/quality-config@0.15.0 || 0.16.0 || 0.17.0'
+  - '@syntopica/prettier-config@0.3.1'
+  - '@syntopica/tsconfig@0.3.2'
   - 'eslint-plugin-code-policy'
 
 overrides:

@@ -10,6 +10,9 @@ pre-commit:
       run: pnpm exec prettier --check {staged_files}
 
 pre-push:
+  piped: true
   commands:
-    secrets:
+    1-secrets:
       run: gitleaks detect --no-banner --redact
+    2-gate:
+      run: pnpm run check:ci
