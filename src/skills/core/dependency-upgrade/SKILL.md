@@ -81,6 +81,12 @@ checks.
    Confirm a suggested patched version is actually published: audit responses
    can name unreleased fixes. Never hide an unpatched advisory or replace a real
    audit with ignored output.
+6. When the upgrade moves a `@syntopica/*` package, run `pnpm changes` (the
+   `baseline-changes` bin of `@syntopica/quality-config`) outside CI and read
+   every changelog section it prints. Apply each `ACTION REQUIRED` item before
+   verification, then commit the updated `.baseline-versions.json` with the
+   upgrade. A repository without the script gets `"changes": "baseline-changes"`
+   and `pnpm changes &&` at the start of `check:ci`.
 
 ## Verification, publication and resume
 
