@@ -26,6 +26,40 @@ Keep it under a page. The model reads it before every screenshot.
 - <Design system, brand, stack or legal limits the redesign must keep.>
 ```
 
+## `components.md` format
+
+One per run, written from the source and the live page, not from the screenshot.
+Group by screen, keep the screen's order top to bottom, and give every component
+the same five lines. Mark hidden ones `(hidden at rest)` and name the screenshot
+that shows them open, if any.
+
+```markdown
+## `/admin/events/<id>/orders` (desktop-orders.png, phone-orders.png)
+
+### Status chips: "Todos 1 · Pagados 1 · Pendientes 0 · ..."
+
+- Shows: one chip per quick order status with its count for the current search.
+- Does: each chip is a link that filters the list by that status and resets to
+  page 1.
+- Data: order counts per status, following the search and the paid-day filter.
+- Used by: the organiser answering "did X pay?", several times a day near the
+  event.
+- States: zero counts stay visible; on a phone the row scrolls sideways.
+
+### Order summary panel (hidden at rest; desktop-panel.png)
+
+- Shows: buyer and contact, amounts, each ticket with its holder and state,
+  payment timeline, mails sent, refund entry point.
+- Does: opens beside the list when the buyer's name is clicked; resend tickets;
+  link to the full order.
+- ...
+```
+
+Write the purpose a person would state ("answers a buyer's support question
+without leaving the list"), not the markup ("a fixed aside"). A component whose
+job you cannot find in the source is listed with "job unclear" rather than
+guessed.
+
 ## Prompt
 
 Fill the placeholders and save it as `prompt.md` in the run directory. Send it
@@ -38,6 +72,10 @@ directory for the people who actually use them.
 
 Read first:
 - brief.md: what the app is for, who uses it and what each screen is for.
+- components.md: every component of each screen, what it shows, what it does,
+  who uses it and its hidden states. Trust it over your reading of the
+  screenshots: a component it lists must survive in your proposal, merged,
+  moved or restyled, unless you say why it should go.
 - The screenshots (*.png, full-page captures; desktop and phone): <list each
   file with its route and the job of the screen>.
 - The source of these screens, read only: <paths in the repository>. Use it to
@@ -118,9 +156,10 @@ focus from the real Chrome. Which Orca profile holds the ChatGPT login moves: on
 a `.ProseMirror` composer before a run, then pass its id as
 `CHATGPT_ORCA_PROFILE` (unset means `default`). A "timed out waiting for the
 composer" means the chosen profile is logged out. ChatGPT cannot read the
-repository, so its `prompt.md` inlines the brief, drops the "source of these
-screens" bullet, and asks for the mockups "in this same reply" instead of as
-files. Ask for the written sections before the images: on 2026-10-15 two of
+repository, so its `prompt.md` inlines the brief and `components.md` (the whole
+inventory, under its own heading, in the first message), drops the "source of
+these screens" bullet, and asks for the mockups "in this same reply" instead of
+as files. Ask for the written sections before the images: on 2026-10-15 two of
 three runs answered with mockups only and no text, which then took a follow-up
 message in the same chat. Split the prompt in two the same way for research: the
 first message carries the brief, the screenshots and only the research step
@@ -137,6 +176,13 @@ Runs from different sessions may overlap: ChatGPT serves several chats at once
 (owner, 2026-11-06), and each run has its own tab. Four runs started together on
 2026-10-26 each delivered one of their 2-6 screenshots, so the script fails when
 the sent message holds fewer images than it was given; rerun that one.
+
+Screens taken from a page open in Orca (production, logged in):
+`orca exec --command "screenshot --full <path>"` repeated the first viewport
+down the page on 2026-12-03, and `set viewport` is refused. Take viewport shots
+while scrolling and stitch them; for the phone width, load the same URL in a
+same-origin `<iframe>` 390 px wide fixed over the page, scroll the iframe and
+crop each shot to its width. Remove the iframe afterwards.
 
 ChatGPT restores an unsent draft into a new chat's composer. Until 2026-11-06
 the script typed after it, so each run sent every earlier prompt too: a tadu run
