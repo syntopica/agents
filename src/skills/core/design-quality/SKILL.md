@@ -135,30 +135,44 @@ the repository as extra context.
    wait for `networkidle` before filling and check the login form reads its
    fields at submit, before suspecting the password or the network. The leads
    board also holds its `load` event on per-lead avatar requests.
-4. **Hand-off.** Make `.codeality-ui/propose/<YYYY-MM-DD-HHMM>/`, copy the
+4. **Components.** A screenshot alone gets misread: the model guesses what a
+   block is for, and a chip, a toggle or a table it cannot place gets dropped or
+   redesigned into something else (owner, 2026-12-03). Write `components.md` in
+   the run directory: every component of each screen, top to bottom, one entry
+   each with its name as it reads on screen, what it shows and where that data
+   comes from, what the user can do with it and what that does, who uses it and
+   how often, and its states (empty, loading, error, on a phone). Take the job
+   from the source, not from the picture: the header comment of each component,
+   the page that composes them and the live DOM. Include what a resting
+   screenshot cannot show (side panels, dialogs, menus, disclosures, empty
+   states), and capture the important ones open as extra screenshots. Format and
+   an example are in `references/propose.md`.
+5. **Hand-off.** Make `.codeality-ui/propose/<YYYY-MM-DD-HHMM>/`, copy the
    chosen screenshots and the brief into it, and run the prompt in
-   `references/propose.md` with the command given there for the chosen model. It
-   writes `critique.md` and `mockup-*.png` into that directory. **Competitor
-   research is mandatory on every run** (owner order, 2026-11-25), whatever the
-   model and however small the screen. On 2026-11-25 ChatGPT's first answer to a
-   prompt that asked for it critiqued and drew without naming one product, and
-   the owner had to write "no has analizado a los competidores" in the chat. So
-   research is its own first turn: send the research step alone, accept it only
-   when it names at least four products with a source each and, per product, how
-   it solves this same screen, and only then ask for the critique and the
-   mockups in the same chat. With "usando claude" you do the research yourself
-   with web search before writing anything.
-5. **Check before showing.** Read every mockup. Reject and resume (same session)
-   any mockup that drops a real feature, invents data presented as real, or
-   ignores the brief's persona. Reject a critique whose references section names
-   no products with sources, or whose proposal adopts nothing from them. Confirm
-   each critique point names something visible in a screenshot. A feature the
-   product lacks is not a reason to reject: when the model brings a competitor's
-   pattern or its own idea that would serve the brief's users, keep it marked
-   **new** and weigh it for integration (owner order, 2026-10-15). Drop one only
-   when it contradicts a business or fiscal rule, duplicates something that
-   exists, or serves no job.
-6. **Deliver.** Show the mockups (Read them; send the files when the person is
+   `references/propose.md` with the command given there for the chosen model,
+   with `components.md` beside the brief. It writes `critique.md` and
+   `mockup-*.png` into that directory. **Competitor research is mandatory on
+   every run** (owner order, 2026-11-25), whatever the model and however small
+   the screen. On 2026-11-25 ChatGPT's first answer to a prompt that asked for
+   it critiqued and drew without naming one product, and the owner had to write
+   "no has analizado a los competidores" in the chat. So research is its own
+   first turn: send the research step alone, accept it only when it names at
+   least four products with a source each and, per product, how it solves this
+   same screen, and only then ask for the critique and the mockups in the same
+   chat. With "usando claude" you do the research yourself with web search
+   before writing anything.
+6. **Check before showing.** Read every mockup. Reject and resume (same session)
+   any mockup that drops a component listed in `components.md`, invents data
+   presented as real, or ignores the brief's persona, and any critique point
+   that mistakes what a component does. Reject a critique whose references
+   section names no products with sources, or whose proposal adopts nothing from
+   them. Confirm each critique point names something visible in a screenshot. A
+   feature the product lacks is not a reason to reject: when the model brings a
+   competitor's pattern or its own idea that would serve the brief's users, keep
+   it marked **new** and weigh it for integration (owner order, 2026-10-15).
+   Drop one only when it contradicts a business or fiscal rule, duplicates
+   something that exists, or serves no job.
+7. **Deliver.** Show the mockups (Read them; send the files when the person is
    on another device), then the critique in five to ten lines: the change of
    approach first, then the problems ranked by how often the user hits them,
    then the references, then the **new** features worth integrating, each with
