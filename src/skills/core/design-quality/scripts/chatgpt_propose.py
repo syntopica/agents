@@ -29,6 +29,9 @@ POLL_S = 5
 # no mockups because it read the page between image steps), so a reply is
 # settled only when the generated-image count holds for this many polls.
 SETTLED_POLLS = 4
+# The composer holds four file inputs since 2026-12-03 (image-only single,
+# image/video, image multiple, any file); only the generic one attaches a chip.
+FILE_INPUT = "input[type=file][multiple]:not([accept])"
 BUSY = 'String(!!document.querySelector("button[aria-label*=Detener], [data-testid=stop-button]"))'
 # Distinct generated images (blob URLs), leaving out the user's attachments.
 IMAGE_SRCS = (
@@ -99,7 +102,7 @@ def main() -> None:
         # same chat): upload each one, then send the message.
         page, message = sys.argv[3], Path(sys.argv[4]).read_text()
         for n, shot in enumerate([str(Path(p).resolve()) for p in sys.argv[5:]], start=1):
-            orca("exec", "--page", page, "--command", f"upload input[type=file] {shot}")
+            orca("exec", "--page", page, "--command", f"upload {FILE_INPUT} {shot}")
             wait_for(
                 page,
                 f'String(document.querySelectorAll("button[aria-label^=Quitar]").length >= {n})',
@@ -138,7 +141,7 @@ def main() -> None:
     # One file per upload: a multi-file upload attaches only the first. Count the
     # chips rather than match names, since ChatGPT renames a repeat "name(1).png".
     for n, shot in enumerate(shots, start=1):
-        orca("exec", "--page", page, "--command", f"upload input[type=file] {shot}")
+        orca("exec", "--page", page, "--command", f"upload {FILE_INPUT} {shot}")
         wait_for(
             page,
             f'String(document.querySelectorAll("button[aria-label^=Quitar]").length >= {n})',
@@ -154,7 +157,7 @@ def main() -> None:
         if failed == "none":
             break
         shot = next(s for s in shots if Path(s).stem in failed)
-        orca("exec", "--page", page, "--command", f"upload input[type=file] {shot}")
+        orca("exec", "--page", page, "--command", f"upload {FILE_INPUT} {shot}")
     else:
         raise RuntimeError("an attachment kept failing to upload")
 
