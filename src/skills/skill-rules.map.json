@@ -155,6 +155,12 @@
         "@rules/core/general.mdc"
       ]
     },
+    "reset-and-continue": {
+      "rules": [
+        "@rules/core/agent-discipline.mdc",
+        "@rules/core/git-workflow.mdc"
+      ]
+    },
     "stakeholder-recap": {
       "rules": [
         "@rules/core/agent-discipline.mdc",
