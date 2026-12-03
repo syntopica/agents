@@ -18,15 +18,20 @@ session beside the current one instead of clearing it.
 
 1. **Handoff.** Write `<repo root>/.claude/handoff.md` (the current directory
    when it is not a repository), following every section of the `handoff`
-   skill's checklist. Add `$ARGUMENTS`, when given, as the reader's priority.
-   The new session has none of this conversation, so the file must stand alone.
+   skill's checklist. The new session has none of this conversation, so the file
+   must stand alone. Put this focus note from the user, if not empty, first
+   among the next steps: $ARGUMENTS
 2. **Keep it out of Git.** If `git check-ignore -q .claude/handoff.md` fails,
    append `.claude/handoff.md` to `.git/info/exclude`. Never commit the file.
 3. **Same account and flags.** In a Bash call, `$PPID` is this session's
    `claude` process: read its argv with `ps -o command= -p $PPID`. Build the
    launch command from that argv, prefixed with `CLAUDE_CONFIG_DIR="<value>"`
    when `CLAUDE_CONFIG_DIR` is set, so the new session uses the same account,
-   quota and permission mode. Append this prompt as the last argument:
+   quota and permission mode. Keep only `claude` and its flags: drop the
+   previous prompt (the trailing positional argument) and any `--plugin-dir`
+   pair pointing into Orca's `Application Support` folder, which Orca adds again
+   itself and whose path holds a space that `ps` prints unquoted. Append this
+   prompt as the last argument:
 
    ```text
    "Read <absolute path>/.claude/handoff.md and continue the task from its first next step."
