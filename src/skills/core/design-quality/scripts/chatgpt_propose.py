@@ -32,7 +32,13 @@ SETTLED_POLLS = 4
 # The composer holds four file inputs since 2026-12-03 (image-only single,
 # image/video, image multiple, any file); only the generic one attaches a chip.
 FILE_INPUT = "input[type=file][multiple]:not([accept])"
-BUSY = 'String(!!document.querySelector("button[aria-label*=Detener], [data-testid=stop-button]"))'
+# Only a rendered stop button counts: since 2026-12-07 the floating-chat panel keeps a
+# hidden "Detener" button in the DOM after the answer ends, and matching it kept a
+# finished run polling until its timeout.
+BUSY = (
+    'String([...document.querySelectorAll("button[aria-label*=Detener], [data-testid=stop-button]")]'
+    '.some(b => b.getClientRects().length > 0))'
+)
 # Distinct generated images (blob URLs), leaving out the user's attachments.
 IMAGE_SRCS = (
     'JSON.stringify([...new Set([...document.querySelectorAll("img")]'
@@ -206,7 +212,7 @@ def send_and_wait(page: str, text: str, run_dir: Path | None = None) -> None:
     )
     wait_for(
         page,
-        'String(!!document.querySelector("button[aria-label*=Detener], [data-testid=stop-button]"))',
+        BUSY,
         "the answer to start (if the URL is still chatgpt.com/, the prompt was never sent)",
         60,
     )
