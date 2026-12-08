@@ -31,7 +31,10 @@ argument-hint: [channel-or-stakeholder]
 
 1. Establish the audience and the channel. Read the recent history (at least
    back to the previous recap or the stakeholder's last question) and list what
-   was already communicated.
+   was already communicated. Note who wrote last: if the user already replied
+   after the stakeholder's latest message, the draft is the user's next message
+   in that thread, so it opens with the new information, with no greeting and no
+   re-acknowledging what the user already answered.
 2. Collect the ground truth since then. Commits, merges, deploys, closed items
    in the relevant repos; note dates so claims can be ordered.
 3. Diff the two. What is new since the last recap, what was promised and is now
