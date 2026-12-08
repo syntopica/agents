@@ -10,8 +10,11 @@
 # hand localized tasks to a fresh context (the repository TODO for the bot, a
 # subagent, or /clear) instead of solving them here, and tells the user once.
 #
-# It never blocks. Threshold: CONTEXT_GUARD_TOKENS (default 150000). Silent
-# below it, on a missing or unreadable transcript, and on malformed input.
+# It never blocks. Threshold: CONTEXT_GUARD_TOKENS (default 300000). Since
+# Claude Code v2.1.334 the default auto-compact window on 1M-context models is
+# 400K (compaction near 367K), so 150K fired through most of a normal session;
+# 300K warns only in the last stretch before compaction. Silent below it, on a
+# missing or unreadable transcript, and on malformed input.
 set -uo pipefail
 
 input=$(cat 2>/dev/null || true)
@@ -22,7 +25,7 @@ import json, os, sys
 
 try:
     payload = json.load(sys.stdin)
-    threshold = int(os.environ.get("CONTEXT_GUARD_TOKENS", "150000"))
+    threshold = int(os.environ.get("CONTEXT_GUARD_TOKENS") or "300000")
 except Exception:
     sys.exit(0)
 
@@ -56,7 +59,7 @@ if context is None or context < threshold:
 size = f"{context // 1000}k"
 print(json.dumps({
     "systemMessage": (
-        f"Context is {size} tokens; every turn re-reads it. Localized or unrelated "
+        f"Context is {size} tokens (autocompact near 367k); every turn re-reads it. Localized or unrelated "
         "tasks are cheaper in a fresh session or queued in the repo TODO for the bot."
     ),
     "hookSpecificOutput": {
