@@ -8,12 +8,12 @@ import type { RunContextSizeGuardParsed } from './types/RunContextSizeGuardParse
  * what it emits, or null when it stays silent.
  *
  * @param {string} transcriptPath - Transcript file the hook payload points at.
- * @param {string} threshold - Value for CONTEXT_GUARD_TOKENS.
+ * @param {string} [threshold] - Value for CONTEXT_GUARD_TOKENS; omitted, the hook default applies.
  * @returns {RunContextSizeGuardParsed | null} - Hook output, or null when silent.
  */
 export const runContextSizeGuard = (
   transcriptPath: string,
-  threshold = '150000',
+  threshold?: string,
 ): RunContextSizeGuardParsed | null => {
   const repoRoot = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
@@ -24,7 +24,8 @@ export const runContextSizeGuard = (
   const raw = execFileSync('bash', [hook], {
     input: JSON.stringify({ transcript_path: transcriptPath, prompt: 'x' }),
     encoding: 'utf8',
-    env: { ...process.env, CONTEXT_GUARD_TOKENS: threshold },
+    // Without an explicit threshold the hook's own default is under test.
+    env: { ...process.env, CONTEXT_GUARD_TOKENS: threshold ?? '' },
   }).trim()
 
   if (raw === '') return null
