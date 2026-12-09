@@ -168,9 +168,14 @@ answer names at least four products with sources. A single prompt that asks for
 everything lets ChatGPT skip the research, as it did on 2026-11-25. Then:
 
 ```bash
-timeout 2400 /opt/homebrew/bin/python3.13 -I ~/.claude/skills/design-quality/scripts/chatgpt_propose.py \
+timeout 4000 /opt/homebrew/bin/python3.13 -I ~/.claude/skills/design-quality/scripts/chatgpt_propose.py \
   <run-dir> <run-dir>/desktop-<screen>.png <run-dir>/phone-<screen>.png
 ```
+
+The script waits up to 3600 s for an answer to settle; set `CHATGPT_TIMEOUT_S`
+for a longer round (a five-mockup follow-up had drawn one image at 35 minutes on
+2026-12-09). If it still times out, the chat keeps going: wait for the stop
+button to go away, then `--collect`.
 
 Runs from different sessions may overlap: ChatGPT serves several chats at once
 (owner, 2026-11-06), and each run has its own tab. Four runs started together on

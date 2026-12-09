@@ -22,8 +22,10 @@ import sys
 import time
 from pathlib import Path
 
-# Image rounds with several mockups ran past 20 minutes on 2026-11-04.
-TIMEOUT_S = 2100
+# Image rounds with several mockups ran past 20 minutes on 2026-11-04, and a
+# five-mockup round still had four to draw at 35 minutes on 2026-12-09, so the
+# limit scales with the work: CHATGPT_TIMEOUT_S overrides it per run.
+TIMEOUT_S = int(os.environ.get("CHATGPT_TIMEOUT_S", "3600"))
 POLL_S = 5
 # Images keep arriving after the stop button goes away (2026-10-15: a run saved
 # no mockups because it read the page between image steps), so a reply is
