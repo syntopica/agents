@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { appendFileSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { appendFileSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { makeStopGateProject } from './constants/makeStopGateProject'
@@ -16,6 +17,7 @@ void test('blocks when a failing check exists', () => {
     ['package.json', { 'package.json': '{"scripts":{"check":"exit 1"}}' }],
     ['composer.json', { 'composer.json': '{"scripts":{"check":"exit 1"}}' }],
     ['Makefile', { Makefile: 'check:\n\t@exit 1\n' }],
+    ['justfile', { justfile: 'check:\n    exit 1\n' }],
   ] as [string, Record<string, string>][]) {
     const reason = runStopGate(makeStopGateProject(files, true))
     assert.notEqual(reason, null, `${label}: expected a block`)
@@ -99,4 +101,20 @@ void test('re-checks only when the transcript gained an edit', () => {
     /Verification gate FAILED/,
     'a block must not consume the edit',
   )
+})
+
+void test('skips a repo whose slow marker is named by its path hash', () => {
+  const dir = makeStopGateProject(
+    { 'package.json': '{"scripts":{"check":"exit 1"}}' },
+    true,
+  )
+  // The name a person computes by hand: the resolved path, no trailing newline.
+  const name = createHash('sha1')
+    .update(realpathSync(dir))
+    .digest('hex')
+    .slice(0, 16)
+  const stateDir = path.join(dir, '.cache', 'stop-verification-gate')
+  mkdirSync(stateDir, { recursive: true })
+  writeFileSync(path.join(stateDir, `${name}.slow`), '')
+  assert.equal(runStopGate(dir), null)
 })

@@ -50,7 +50,9 @@ cd "$cwd" 2>/dev/null || exit 0
 # A check that outlives the timeout passes silently anyway, so waiting for it
 # again on every Stop bought nothing: intelifactu's took the full 180 s on 123
 # Stops in one week. Skip such a repo for a day, then try again.
-slow_file="$state_dir/$(pwd -P | shasum | cut -c1-16).slow"
+# Hashed without a trailing newline, like the offset file, so the name can be
+# computed by hand: printf '%s' "$(cd <repo> && pwd -P)" | shasum | cut -c1-16
+slow_file="$state_dir/$(printf '%s' "$(pwd -P)" | shasum | cut -c1-16).slow"
 [ -n "$(find "$slow_file" -mmin -1440 2>/dev/null)" ] && remember
 
 # Opt-in stays the rule: a repo opts in by defining a `check` target in whatever
@@ -80,7 +82,7 @@ sys.exit(0 if 'check' in s else 1)
 " 2>/dev/null; then
   cmd="composer run check"
 elif [ -f justfile ] || [ -f Justfile ]; then
-  just --list 2>/dev/null | grep -qE '^\s+check(\s|$)' && cmd="just check"
+  grep -qE '^\s+check(\s|$)' < <(just --list 2>/dev/null) && cmd="just check"
 elif [ -f Makefile ] || [ -f makefile ]; then
   grep -qE '^check:' Makefile makefile 2>/dev/null && cmd="make check"
 fi
