@@ -27,14 +27,31 @@ except Exception:
 cwd=$(get cwd); [ -z "$cwd" ] && cwd="$PWD"
 transcript=$(get transcript_path)
 
-# Only verify if code was actually edited this session.
-if [ -n "$transcript" ] && [ -f "$transcript" ]; then
-  grep -Eq '"(name|tool_name)"[[:space:]]*:[[:space:]]*"(Edit|Write|MultiEdit|apply_patch)"' "$transcript" || exit 0
-else
-  exit 0
-fi
+[ -n "$transcript" ] && [ -f "$transcript" ] || exit 0
+
+# Only the transcript written since the last silent decision counts. Scanning
+# the whole file re-ran the check on every Stop after a session's first edit,
+# even on turns that edited nothing (measured 2026-12-10: 614 minutes of Stop
+# waits in 7 days). A block leaves the offset alone, so the next Stop re-checks.
+state_dir="${XDG_CACHE_HOME:-$HOME/.cache}/stop-verification-gate"
+mkdir -p "$state_dir" 2>/dev/null
+offset_file="$state_dir/$(printf '%s' "$transcript" | shasum | cut -c1-16).offset"
+size=$(wc -c < "$transcript" | tr -d ' ')
+offset=$(cat "$offset_file" 2>/dev/null || echo 0)
+case "$offset" in ''|*[!0-9]*) offset=0 ;; esac
+[ "$offset" -le "$size" ] || offset=0   # transcript replaced or truncated
+remember() { printf '%s\n' "$size" > "$offset_file" 2>/dev/null; exit 0; }
+
+grep -Eq '"(name|tool_name)"[[:space:]]*:[[:space:]]*"(Edit|Write|MultiEdit|apply_patch)"' \
+  < <(tail -c +"$((offset + 1))" "$transcript") || remember
 
 cd "$cwd" 2>/dev/null || exit 0
+
+# A check that outlives the timeout passes silently anyway, so waiting for it
+# again on every Stop bought nothing: intelifactu's took the full 180 s on 123
+# Stops in one week. Skip such a repo for a day, then try again.
+slow_file="$state_dir/$(pwd -P | shasum | cut -c1-16).slow"
+[ -n "$(find "$slow_file" -mmin -1440 2>/dev/null)" ] && remember
 
 # Opt-in stays the rule: a repo opts in by defining a `check` target in whatever
 # build system it uses. Node-only detection left PHP, Make and just repos silent,
@@ -68,11 +85,11 @@ elif [ -f Makefile ] || [ -f makefile ]; then
   grep -qE '^check:' Makefile makefile 2>/dev/null && cmd="make check"
 fi
 
-[ -n "$cmd" ] || exit 0
+[ -n "$cmd" ] || remember
 
 out=$(timeout 180 $cmd 2>&1); code=$?
-[ "$code" -eq 124 ] && exit 0   # timed out — do not block
-[ "$code" -eq 0 ] && exit 0     # passed
+[ "$code" -eq 124 ] && { : > "$slow_file"; remember; }   # timed out — do not block
+[ "$code" -eq 0 ] && remember     # passed
 
 printf '%s' "$out" | tail -30 | python3 -I -c "
 import json, sys
