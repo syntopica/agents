@@ -28,6 +28,8 @@ export const runStopGate = (cwd: string): string | null => {
       stop_hook_active: 'False',
     }),
     encoding: 'utf8',
+    // The gate keeps per-transcript offsets in the cache; keep them in the project.
+    env: { ...process.env, XDG_CACHE_HOME: path.join(cwd, '.cache') },
   }).trim()
 
   if (raw === '') return null

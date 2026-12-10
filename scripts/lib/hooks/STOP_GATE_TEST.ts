@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { appendFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
 import test from 'node:test'
 import { makeStopGateProject } from './constants/makeStopGateProject'
 import { runStopGate } from './runStopGate'
@@ -69,5 +71,32 @@ void test('stays silent when nothing was edited this session', () => {
       ),
     ),
     null,
+  )
+})
+
+void test('re-checks only when the transcript gained an edit', () => {
+  const dir = makeStopGateProject(
+    { 'package.json': '{"scripts":{"check":"exit 0"}}' },
+    true,
+  )
+  assert.equal(runStopGate(dir), null)
+  writeFileSync(
+    path.join(dir, 'package.json'),
+    '{"scripts":{"check":"exit 1"}}',
+  )
+  appendFileSync(
+    path.join(dir, 'transcript.jsonl'),
+    '\n' + JSON.stringify({ name: 'Read' }),
+  )
+  assert.equal(runStopGate(dir), null, 'a turn without edits must not re-run')
+  appendFileSync(
+    path.join(dir, 'transcript.jsonl'),
+    '\n' + JSON.stringify({ name: 'Edit' }),
+  )
+  assert.match(String(runStopGate(dir)), /Verification gate FAILED/)
+  assert.match(
+    String(runStopGate(dir)),
+    /Verification gate FAILED/,
+    'a block must not consume the edit',
   )
 })
