@@ -4,6 +4,8 @@ minimumReleaseAgeIgnoreMissingTime: false
 blockExoticSubdeps: true
 autoInstallPeers: false
 minimumReleaseAgeExclude:
+  - '@types/node@26.6.12'
+  - 'eslint-plugin-import-x@4.19.1'
   # Reviewed source and the OIDC-published tarball match the verified release.
   - '@syntopica/quality-config@0.15.0 || 0.16.0 || 0.17.0'
   - '@syntopica/prettier-config@0.3.1'
