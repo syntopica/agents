@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { readCurationManifest } from '../lib/library/cli/readCurationManifest'
 import { resolveLibraryDir } from '../lib/library/cli/resolveLibraryDir'
 import { compileLibraryTarget } from '../lib/library/compileLibraryTarget'
+import { LIBRARY_LINK_FLAGS } from '../lib/library/constants/LIBRARY_LINK_FLAGS'
 import { deduplicatePlannedLinks } from '../lib/library/deduplicatePlannedLinks'
 import { expandPlannedLink } from '../lib/library/expandPlannedLink'
 import { findLinkCollisions } from '../lib/library/findLinkCollisions'
@@ -17,9 +18,13 @@ import { resolveLinkDir } from '../lib/library/resolveLinkDir'
 import { selectFannedOutSkills } from '../lib/library/selectors/selectFannedOutSkills'
 import type { PlannedLink } from '../lib/library/types/PlannedLink'
 import { validateCompiledLibrary } from '../lib/library/validators/validateCompiledLibrary'
+import { assertKnownFlags } from '../lib/machine/cli/assertKnownFlags'
 import { flagValue } from '../lib/machine/cli/flagValue'
 
 export const main = async () => {
+  // An unrecognised flag such as --help must never fall through to a real link run.
+  assertKnownFlags(process.argv, LIBRARY_LINK_FLAGS)
+
   const home = homedir()
   const asJson = process.argv.includes('--json')
   const dryRun = process.argv.includes('--dry-run')
