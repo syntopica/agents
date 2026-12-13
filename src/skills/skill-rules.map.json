@@ -54,23 +54,6 @@
         "@rules/core/boundaries.mdc"
       ]
     },
-    "brp-todo-create": {
-      "rules": [
-        "@rules/core/agent-discipline.mdc",
-        "@rules/core/security-baseline.mdc",
-        "@rules/core/text-hygiene.mdc",
-        "@rules/core/general.mdc"
-      ]
-    },
-    "brp-todo-work": {
-      "rules": [
-        "@rules/core/agent-discipline.mdc",
-        "@rules/core/general.mdc",
-        "@rules/core/git-workflow.mdc",
-        "@rules/core/boundaries.mdc",
-        "@rules/core/security-baseline.mdc"
-      ]
-    },
     "brp-traffic-client": {
       "rules": [
         "@rules/core/security-baseline.mdc",

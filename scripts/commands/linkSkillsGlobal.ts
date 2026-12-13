@@ -11,6 +11,7 @@ import { findSkillsMissingFromDist } from '../lib/link/operations/findSkillsMiss
 import { findSkillsStaleInDist } from '../lib/link/operations/findSkillsStaleInDist'
 import { linkAgentsToClaude } from '../lib/link/operations/linkAgentsToClaude'
 import { linkAgentsToCodex } from '../lib/link/operations/linkAgentsToCodex'
+import { removeDanglingNamespaceLinks } from '../lib/link/operations/removeDanglingNamespaceLinks'
 import { writeCodexSkillTrim } from '../lib/link/operations/writeCodexSkillTrim'
 import { SKILLS_DIST_DIR } from './constants/SKILLS_DIST_DIR'
 import { SKILLS_PORTABLE_DIST_DIR } from './constants/SKILLS_PORTABLE_DIST_DIR'
@@ -87,6 +88,16 @@ export const main = async () => {
   if (linkedCodexAgents.length > 0) {
     console.log(
       `+ codex: ${String(linkedCodexAgents.length)} custom agents linked into ~/.codex/agents/`,
+    )
+  }
+
+  const unlinked = await removeDanglingNamespaceLinks(
+    path.join(CLAUDE_HOME, 'skills'),
+    CANONICAL_SKILLS_DIR,
+  )
+  if (unlinked.length > 0) {
+    console.log(
+      `- claude: removed links to retired skills (${unlinked.join(', ')})`,
     )
   }
 

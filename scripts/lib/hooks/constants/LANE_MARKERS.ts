@@ -18,4 +18,10 @@ export const LANE_MARKERS: Record<string, string> = {
   plan: 'superpowers:brainstorming',
   docs: 'brp-docs',
   release: 'brp-release',
+  handoff: 'Session handoff',
+  backlog: 'Backlog execution',
+  recall: 'Earlier decision or stored artifact',
+  mail: 'Mailbox pass',
+  orca: 'Orca operation',
+  prose: 'Reader-facing text',
 }

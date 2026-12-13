@@ -1,7 +1,7 @@
 {
   "_comment": "Generated from router-expectations.json. Every prompt is copied verbatim from measured transcripts; update the expectation first.",
-  "phraseCount": 107,
-  "sourceAssociationCount": 113,
+  "phraseCount": 132,
+  "sourceAssociationCount": 138,
   "routes": {
     "loop": [
       "avisame cada 5m de como va empezando por ahora",
@@ -51,7 +51,11 @@
       "continua en la sesion anterior me quedé sin quota",
       "Sigamos la sesión anterior subagent driven con el plan",
       "podemos continuar de la sesion anterior?",
-      "continua la sesión anterior"
+      "continua la sesión anterior",
+      "seguimos con lo de la sesion anterior a ver que mas nos falta",
+      "haz lo que falte",
+      "Read the project's handoff.md and continue the task from its first next step.",
+      "seguimos con los marcadores, quiero más granularidad"
     ],
     "frontend": [
       "en el live hoja de ruta a ver si podemos cambiar lo de \"Normas\" por algo menos \"autoritario\" y darle una vuelta a la navegación, los chips quedan bien raros",
@@ -91,6 +95,36 @@
       "vale puedes ver el contrato de los artistas para ver la fecha y demás para poner detalles en la factura?",
       "Han firmado el contrato lo tengo en mi WhatsApp escritorio, hay que hacer una factura en the accounting SaaS para el cliente con vencimiento mañana",
       "puedes ver lo que necesitamos para que nos haga la factura a nombre de la empresa?"
+    ],
+    "handoff": [
+      "dame un prompt para la siguiente sesion",
+      "dame un prompt para comenzar una sesion nueva con lo que queda"
+    ],
+    "backlog": [
+      "sigamos cerrando tareas de tadu, preguntame una por vez",
+      "sigamos terminando tareas pendientes todas las que puedas",
+      "mira que más cosas tenemos pendientes para intentar terminarlas hoy",
+      "haz las tareas para las que me necesites una por una",
+      "seguimos con los tadus del proyecto"
+    ],
+    "recall": [
+      "revisemos como va todo, las cosas que nos comprometimos a hacer con el cliente",
+      "mira a ver donde tenemos la plantilla que hicimos para la tienda",
+      "donde guardamos las notas del proyecto?"
+    ],
+    "mail": [
+      "revisa los correos y notificaciones del cliente para ver si tenemos algo pendiente",
+      "revisa los correos que mandaron, tenemos reunion el viernes",
+      "han respondido, mira también los correos y demás"
+    ],
+    "orca": [
+      "revisa el bot jobhunter, me está pidiendo cosas todo el rato",
+      "You have 1 orchestration message. Run `orca orchestration check --run <run-id>`."
+    ],
+    "prose": [
+      "hay que escribir a la tienda para preguntar por el límite de la promoción",
+      "me gustaría enviar un reporte mensual con las cosas que se han hecho",
+      "hagamos la presentacion para el cliente"
     ]
   },
   "silent": {
@@ -131,7 +165,10 @@
       "vale actualicemos el ticket con todo y haz una monitorización de todas las cosas antes y después (queries, pods, uso, etc...) quiero que todo el mundo en la empresa vea la mejora que hemos hecho",
       "entonces podemos actualizar el ticket y por fin hacer las graficas y cosas con los antes y despues de todo?",
       "sí ok a todo\n\n/brp-traffic-client",
-      "he hecho lo de la social-security con el certificado, acuerdate de /brp-traffic-client"
+      "he hecho lo de la social-security con el certificado, acuerdate de /brp-traffic-client",
+      "mira las tareas pendientes sobre la web",
+      "revisa las tareas pendientes",
+      "usa tadu para ver las tareas más prioritarias que tenemos"
     ]
   }
 }

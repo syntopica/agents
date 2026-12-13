@@ -14,8 +14,8 @@ void test('every measured phrase appears once with an explicit routing decision'
     0,
   )
 
-  assert.equal(manifest.phraseCount, 107)
-  assert.equal(manifest.sourceAssociationCount, 113)
+  assert.equal(manifest.phraseCount, 132)
+  assert.equal(manifest.sourceAssociationCount, 138)
   assert.equal(phrases.length, manifest.phraseCount)
   assert.equal(new Set(phrases).size, phrases.length)
   assert.equal(associationCount, manifest.sourceAssociationCount)

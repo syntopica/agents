@@ -36,11 +36,37 @@ MACHINE = re.compile(r"^\W*<(task-notification|system-reminder|local-command)", 
 # (name, directive, pattern). First match wins, so order is priority.
 ROUTES = [
     (
+        "handoff",
+        "Session handoff. Load the handoff skill: write the checkpoint and the "
+        "prompt for the next session from verified state.",
+        r"(prompt para (la |una )?(siguiente|pr[oó]xima|nueva) sesi[oó]n|"
+        r"(comenzar|empezar|abrir) una sesi[oó]n nueva)",
+    ),
+    (
+        "backlog",
+        "Backlog execution. Load the tadu-work skill and work the repository's tadu "
+        "backlog; for a mere listing or priority question, answer with tadu list or "
+        "tadu prime instead.",
+        r"((sig|segu)(amos|imos) (cerrando|terminando|haciendo|con) ((las )?tareas (pendientes|de tadu)|(los )?tadus?\b)|"
+        r"tareas (de tadu|pendientes).{0,60}(avanza|termin|acab|cerr|todo lo posible|todas las que)|"
+        r"(acabemos|terminemos|cerremos|haz) (todas )?las tareas|todo lo pendiente|"
+        r"intentar terminarlas|tareas para las que me necesites)",
+    ),
+    (
+        "recall",
+        "Earlier decision or stored artifact. Retrieve it with atrium_context (the "
+        "brain skill) before searching by hand or asking the user.",
+        r"(nos comprometimos|d[oó]nde (guardamos|tenemos|pusimos|dejamos)\b|"
+        r"qu[eé] (decidimos|acordamos|quedamos)\b|(propusimos|acordamos|decidimos) algo)",
+    ),
+    (
         "continuation",
         "Resuming earlier work. Load the project-continuation skill: recover state "
         "from git status, the active plan file, the tadu backlog, and any handoff document "
         "before acting. Do not ask the user to repeat context they already gave.",
         r"(siguiendo (la|el|nuestra)? ?(conversaci[oó]n|sesi[oó]n|hilo)|"
+        r"^\W*(sig|segu)(amos|imos) (con|limpiando)\b|de la sesi[oó]n anterior|"
+        r"haz lo que falte|handoff\.md|"
         r"handoff.{0,20}(prosigue|contin[uú]a|sigue)|"
         r"(la )?(conversaci[oó]n|sesi[oó]n) anterior|se qued[oó] a medias|"
         r"esto se ha quedado a medias|donde lo dejamos|"
@@ -208,6 +234,27 @@ ROUTES = [
         r"el dise[ñn]o|la interfaz|\bui\b|landing|maquet|en m[oó]vil|"
         r"navegaci[oó]n|chips?|"
         r"scroll|padding|margin|z-index)\b",
+    ),
+    (
+        "mail",
+        "Mailbox pass. Load the mail-triage skill when this means checking several "
+        "messages for pending actions; for one named thread, read only that thread.",
+        r"(\b(mira|revisa|lee|repasa)\b.{0,30}\b(los )?correos\b|"
+        r"correos y (cosas|dem[aá]s|notificaciones|candidaturas))",
+    ),
+    (
+        "orca",
+        "Orca operation. Load the orca-cli skill before driving Orca runs, workers, "
+        "terminals, bots or its browser.",
+        r"(\borca\b.{0,40}\b(bots?|robots?|workers?|run|terminal(es)?|orchestration|agentes?)\b|"
+        r"orchestration check|ciclo de workers|\bjobhunter\b)",
+    ),
+    (
+        "prose",
+        "Reader-facing text. Load the prose-quality skill for the draft and keep the "
+        "owner's voice and facts.",
+        r"(hay que escribir(le)? a|redacta|creemos el mensaje|escrib(e|ir)(le)? (un )?(correo|mensaje)|"
+        r"reporte mensual|(hagamos|haz) (un|el) informe|un informe para|la presentaci[oó]n para)",
     ),
 ]
 

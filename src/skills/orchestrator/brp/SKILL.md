@@ -42,6 +42,6 @@ Standalone BRP skills keep the lanes the process family lacks:
 - Docs, specs, or ADRs: `brp-docs`. Shipping a version: `brp-release`.
 - Repo-wide quality gates: `brp-code-quality` (TypeScript/Next.js) or
   `brp-rust-quality` (Rust).
-- Backlog work: `brp-todo-create` builds it, `brp-todo-work` executes it.
+- Backlog work: `tadu-create` builds it, `tadu-work` executes it.
 - Captured traffic to HTTP client: `brp-traffic-client`. Multi-agent handoff:
   `handoff`.
