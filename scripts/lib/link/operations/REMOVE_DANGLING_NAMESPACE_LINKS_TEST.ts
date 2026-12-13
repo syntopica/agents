@@ -33,3 +33,23 @@ void test('a link into a pruned namespace entry is removed, every other entry st
   )
   await fs.rm(root, { recursive: true, force: true })
 })
+
+void test('a link through the real checkout path behind the alias is removed too', async () => {
+  const root = await fs.realpath(
+    await fs.mkdtemp(path.join(os.tmpdir(), 'dangling-alias-')),
+  )
+  const checkout = path.join(root, 'checkout')
+  const alias = path.join(root, 'alias')
+  const curated = path.join(root, 'curated')
+  await fs.mkdir(path.join(checkout, 'kept'), { recursive: true })
+  await fs.mkdir(curated, { recursive: true })
+  await fs.symlink(checkout, alias)
+  await fs.symlink('../checkout/retired', path.join(curated, 'retired'))
+  await fs.symlink('../checkout/kept', path.join(curated, 'kept'))
+
+  const removed = await removeDanglingNamespaceLinks(curated, alias)
+
+  assert.deepEqual(removed, ['retired'])
+  assert.deepEqual(await fs.readdir(curated), ['kept'])
+  await fs.rm(root, { recursive: true, force: true })
+})
