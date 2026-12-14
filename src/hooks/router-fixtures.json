@@ -1,7 +1,7 @@
 {
   "_comment": "Generated from router-expectations.json. Every prompt is copied verbatim from measured transcripts; update the expectation first.",
-  "phraseCount": 132,
-  "sourceAssociationCount": 138,
+  "phraseCount": 134,
+  "sourceAssociationCount": 140,
   "routes": {
     "loop": [
       "avisame cada 5m de como va empezando por ahora",
@@ -54,8 +54,7 @@
       "continua la sesión anterior",
       "seguimos con lo de la sesion anterior a ver que mas nos falta",
       "haz lo que falte",
-      "Read the project's handoff.md and continue the task from its first next step.",
-      "seguimos con los marcadores, quiero más granularidad"
+      "Read the project's handoff.md and continue the task from its first next step."
     ],
     "frontend": [
       "en el live hoja de ruta a ver si podemos cambiar lo de \"Normas\" por algo menos \"autoritario\" y darle una vuelta a la navegación, los chips quedan bien raros",
@@ -94,7 +93,9 @@
       "mira el whatsapp de la clienta, mandó la factura para abonársela, comprueba que esté todo bien por favor",
       "vale puedes ver el contrato de los artistas para ver la fecha y demás para poner detalles en la factura?",
       "Han firmado el contrato lo tengo en mi WhatsApp escritorio, hay que hacer una factura en the accounting SaaS para el cliente con vencimiento mañana",
-      "puedes ver lo que necesitamos para que nos haga la factura a nombre de la empresa?"
+      "puedes ver lo que necesitamos para que nos haga la factura a nombre de la empresa?",
+      "mira todo lo pendiente de facturas",
+      "seguimos con el cierre trimestral"
     ],
     "handoff": [
       "dame un prompt para la siguiente sesion",
@@ -168,7 +169,8 @@
       "he hecho lo de la social-security con el certificado, acuerdate de /brp-traffic-client",
       "mira las tareas pendientes sobre la web",
       "revisa las tareas pendientes",
-      "usa tadu para ver las tareas más prioritarias que tenemos"
+      "usa tadu para ver las tareas más prioritarias que tenemos",
+      "revisa las tareas pendientes sin cerrar nada"
     ]
   }
 }

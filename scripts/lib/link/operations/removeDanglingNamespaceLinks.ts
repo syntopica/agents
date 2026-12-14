@@ -1,5 +1,6 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
+import { isMissingPathError } from './isMissingPathError'
 
 /**
  * Removes links in `curatedDir` that point into `canonicalDir` at an entry that
@@ -7,29 +8,41 @@ import path from 'node:path'
  *
  * Only links into the canonical tree, by alias or real path, are touched: the
  * linker created them and the target is gone, so nothing of the user's is
- * lost. A broken link pointing anywhere else is left for the Codex trim to
- * refuse loudly.
+ * lost. A target that cannot be inspected for any reason other than being
+ * missing aborts the run, and a broken link pointing anywhere else is left for
+ * the Codex trim to refuse loudly. A missing `curatedDir` means no client to
+ * clean.
  */
 export const removeDanglingNamespaceLinks = async (
   curatedDir: string,
   canonicalDir: string,
 ) => {
-  // A link may name the canonical tree through its alias or its real checkout path.
+  const entries = await fs.readdir(curatedDir).catch((error: unknown) => {
+    if (isMissingPathError(error)) return []
+    throw error
+  })
+  if (entries.length === 0) return []
+
+  // Relative targets resolve against the physical directory, as the kernel does.
+  const physicalDir = await fs.realpath(curatedDir)
   const roots = [canonicalDir, await fs.realpath(canonicalDir)].map(
     (root) => `${root}${path.sep}`,
   )
   const removed: string[] = []
-  for (const entry of await fs.readdir(curatedDir)) {
+  for (const entry of entries) {
     const link = path.join(curatedDir, entry)
     const target = await fs.readlink(link).catch(() => undefined)
     if (target === undefined) continue
-    const resolved = path.resolve(curatedDir, target)
+    const resolved = path.resolve(physicalDir, target)
     if (!roots.some((root) => resolved.startsWith(root))) continue
-    const exists = await fs.stat(link).then(
-      () => true,
+    const missing = await fs.stat(link).then(
       () => false,
+      (error: unknown) => {
+        if (isMissingPathError(error)) return true
+        throw error
+      },
     )
-    if (exists) continue
+    if (!missing) continue
     await fs.unlink(link)
     removed.push(entry)
   }

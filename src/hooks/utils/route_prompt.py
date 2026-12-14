@@ -48,8 +48,10 @@ ROUTES = [
         "backlog; for a mere listing or priority question, answer with tadu list or "
         "tadu prime instead.",
         r"((sig|segu)(amos|imos) (cerrando|terminando|haciendo|con) ((las )?tareas (pendientes|de tadu)|(los )?tadus?\b)|"
-        r"tareas (de tadu|pendientes).{0,60}(avanza|termin|acab|cerr|todo lo posible|todas las que)|"
-        r"(acabemos|terminemos|cerremos|haz) (todas )?las tareas|todo lo pendiente|"
+        r"tareas (de tadu|pendientes).{0,60}\b(avanz\w*|termin\w*|acab\w*|cierra\w*|cerrando|"
+        r"todo lo posible|todas las que)|"
+        r"(acabemos|terminemos|cerremos|haz) (todas )?las tareas|"
+        r"(haz|hagamos|acabemos|terminemos) todo lo pendiente|"
         r"intentar terminarlas|tareas para las que me necesites)",
     ),
     (
@@ -65,7 +67,7 @@ ROUTES = [
         "from git status, the active plan file, the tadu backlog, and any handoff document "
         "before acting. Do not ask the user to repeat context they already gave.",
         r"(siguiendo (la|el|nuestra)? ?(conversaci[oó]n|sesi[oó]n|hilo)|"
-        r"^\W*(sig|segu)(amos|imos) (con|limpiando)\b|de la sesi[oó]n anterior|"
+        r"de la sesi[oó]n anterior|"
         r"haz lo que falte|handoff\.md|"
         r"handoff.{0,20}(prosigue|contin[uú]a|sigue)|"
         r"(la )?(conversaci[oó]n|sesi[oó]n) anterior|se qued[oó] a medias|"
@@ -255,6 +257,14 @@ ROUTES = [
         "owner's voice and facts.",
         r"(hay que escribir(le)? a|redacta|creemos el mensaje|escrib(e|ir)(le)? (un )?(correo|mensaje)|"
         r"reporte mensual|(hagamos|haz) (un|el) informe|un informe para|la presentaci[oó]n para)",
+    ),
+    (
+        "continuation",
+        "Resuming earlier work. Load the project-continuation skill: recover state "
+        "from git status, the active plan file, the tadu backlog, and any handoff document "
+        "before acting. Do not ask the user to repeat context they already gave.",
+        # Generic resume prefix, last so any domain lane above keeps priority.
+        r"^\W*(sig|segu)(amos|imos) (con|limpiando)\b",
     ),
 ]
 

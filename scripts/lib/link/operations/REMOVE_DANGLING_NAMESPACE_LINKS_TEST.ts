@@ -53,3 +53,56 @@ void test('a link through the real checkout path behind the alias is removed too
   assert.deepEqual(await fs.readdir(curated), ['kept'])
   await fs.rm(root, { recursive: true, force: true })
 })
+
+void test('a missing curated directory is an empty cleanup, not an error', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'dangling-absent-'))
+  await fs.mkdir(path.join(root, 'canonical'))
+
+  const removed = await removeDanglingNamespaceLinks(
+    path.join(root, 'no-claude', 'skills'),
+    path.join(root, 'canonical'),
+  )
+
+  assert.deepEqual(removed, [])
+  await fs.rm(root, { recursive: true, force: true })
+})
+
+void test('a target that cannot be inspected aborts and keeps its link', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'dangling-locked-'))
+  const canonical = path.join(root, 'canonical')
+  const curated = path.join(root, 'curated')
+  await fs.mkdir(path.join(canonical, 'locked', 'skill'), { recursive: true })
+  await fs.mkdir(curated)
+  await fs.symlink(
+    path.join(canonical, 'locked', 'skill'),
+    path.join(curated, 'skill'),
+  )
+  await fs.chmod(path.join(canonical, 'locked'), 0o000)
+  try {
+    await assert.rejects(removeDanglingNamespaceLinks(curated, canonical))
+    assert.deepEqual(await fs.readdir(curated), ['skill'])
+  } finally {
+    await fs.chmod(path.join(canonical, 'locked'), 0o700)
+    await fs.rm(root, { recursive: true, force: true })
+  }
+})
+
+void test('relative targets resolve from the physical curated directory', async () => {
+  const root = await fs.realpath(
+    await fs.mkdtemp(path.join(os.tmpdir(), 'dangling-physical-')),
+  )
+  const canonical = path.join(root, 'home', 'canonical')
+  const physical = path.join(root, 'elsewhere', 'deep', 'curated')
+  const logical = path.join(root, 'home', 'curated')
+  await fs.mkdir(canonical, { recursive: true })
+  await fs.mkdir(physical, { recursive: true })
+  await fs.symlink(physical, logical)
+  // From the logical directory this would land in canonical/; physically it does not.
+  await fs.symlink('../canonical/gone', path.join(physical, 'foreign'))
+
+  const removed = await removeDanglingNamespaceLinks(logical, canonical)
+
+  assert.deepEqual(removed, [])
+  assert.deepEqual(await fs.readdir(physical), ['foreign'])
+  await fs.rm(root, { recursive: true, force: true })
+})
