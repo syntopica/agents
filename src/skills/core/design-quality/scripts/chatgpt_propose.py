@@ -41,12 +41,17 @@ BUSY = (
     'String([...document.querySelectorAll("button[aria-label*=Detener], [data-testid=stop-button]")]'
     '.some(b => b.getClientRects().length > 0))'
 )
+# The user's attachments: alt "Archivo adjunto del usuario" until 2026-12, then
+# the uploaded file's name with a .webp extension (2026-12-14: a run counted
+# 0 of 3 sent screenshots although all three were in the message).
+IS_ATTACHMENT = '(i => i.alt === "Archivo adjunto del usuario" || /\\.(webp|png|jpe?g)$/i.test(i.alt))'
 # Distinct generated images (blob URLs), leaving out the user's attachments.
 IMAGE_SRCS = (
     'JSON.stringify([...new Set([...document.querySelectorAll("img")]'
     '.filter(i => i.naturalWidth > 300 && i.src.startsWith("blob:")'
-    ' && i.alt !== "Archivo adjunto del usuario").map(i => i.src))])'
+    f' && !{IS_ATTACHMENT}(i)).map(i => i.src))])'
 )
+SENT_ATTACHMENTS = f'String([...document.querySelectorAll("img")].filter({IS_ATTACHMENT}).length)'
 # Sent automatically when the first reply is image-only (two of three on
 # 2026-10-15), so the critique arrives without a manual --followup.
 FOLLOW_UP = (
@@ -174,7 +179,7 @@ def main() -> None:
     # four runs started together on 2026-10-26 each delivered 1 of 2-6
     # screenshots, and ChatGPT critiqued screens it never saw. Count what the
     # sent message holds rather than trust the composer.
-    sent = int(js(page, 'String(document.querySelectorAll(\'img[alt="Archivo adjunto del usuario"]\').length)'))
+    sent = int(js(page, SENT_ATTACHMENTS))
     if sent < len(shots):
         raise RuntimeError(
             f"the message carried {sent} of {len(shots)} screenshots; rerun alone, not beside another run"
