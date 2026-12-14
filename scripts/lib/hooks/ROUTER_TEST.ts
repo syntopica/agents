@@ -23,7 +23,7 @@ void test('every real prompt reaches its lane', () => {
     routedCount + ROUTER_FIXTURES.silent.prompts.length,
     ROUTER_FIXTURES.phraseCount,
   )
-  assert.equal(ROUTER_FIXTURES.sourceAssociationCount, 140)
+  assert.equal(ROUTER_FIXTURES.sourceAssociationCount, 144)
   for (const [lane, prompts] of Object.entries(ROUTER_FIXTURES.routes)) {
     const marker = LANE_MARKERS[lane]
     assert.ok(marker, `no marker configured for lane ${lane}`)

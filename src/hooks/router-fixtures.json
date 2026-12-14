@@ -1,7 +1,7 @@
 {
   "_comment": "Generated from router-expectations.json. Every prompt is copied verbatim from measured transcripts; update the expectation first.",
-  "phraseCount": 134,
-  "sourceAssociationCount": 140,
+  "phraseCount": 138,
+  "sourceAssociationCount": 144,
   "routes": {
     "loop": [
       "avisame cada 5m de como va empezando por ahora",
@@ -106,7 +106,10 @@
       "sigamos terminando tareas pendientes todas las que puedas",
       "mira que más cosas tenemos pendientes para intentar terminarlas hoy",
       "haz las tareas para las que me necesites una por una",
-      "seguimos con los tadus del proyecto"
+      "seguimos con los tadus del proyecto",
+      "Cierra todo lo pendiente",
+      "Termina todo lo pendiente",
+      "Tareas pendientes: cerremos las más urgentes"
     ],
     "recall": [
       "revisemos como va todo, las cosas que nos comprometimos a hacer con el cliente",
@@ -170,7 +173,8 @@
       "mira las tareas pendientes sobre la web",
       "revisa las tareas pendientes",
       "usa tadu para ver las tareas más prioritarias que tenemos",
-      "revisa las tareas pendientes sin cerrar nada"
+      "revisa las tareas pendientes sin cerrar nada",
+      "Revisa las tareas pendientes que cierran mañana"
     ]
   }
 }

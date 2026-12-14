@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "phraseCount": 134,
-  "sourceAssociationCount": 140,
+  "phraseCount": 138,
+  "sourceAssociationCount": 144,
   "expectations": [
     {
       "phrase": "en el otro no sale nada ni al apagar el disco",
@@ -818,6 +818,30 @@
       "sourceSkills": ["invoice-quarter-close"],
       "expectedLane": "invoice-ops",
       "reason": "Regression from the 2026-12-14 review: a generic pending or resume phrase must not take a domain prompt away from its lane."
+    },
+    {
+      "phrase": "Cierra todo lo pendiente",
+      "sourceSkills": ["tadu-work"],
+      "expectedLane": "backlog",
+      "reason": "Explicit backlog execution command; regression case from the 2026-12-14 review."
+    },
+    {
+      "phrase": "Termina todo lo pendiente",
+      "sourceSkills": ["tadu-work"],
+      "expectedLane": "backlog",
+      "reason": "Explicit backlog execution command; regression case from the 2026-12-14 review."
+    },
+    {
+      "phrase": "Tareas pendientes: cerremos las más urgentes",
+      "sourceSkills": ["tadu-work"],
+      "expectedLane": "backlog",
+      "reason": "Explicit backlog execution command; regression case from the 2026-12-14 review."
+    },
+    {
+      "phrase": "Revisa las tareas pendientes que cierran mañana",
+      "sourceSkills": ["tadu-work"],
+      "intentionalSilence": true,
+      "reason": "Review request with a closure date, not backlog execution."
     }
   ]
 }

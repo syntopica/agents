@@ -48,10 +48,10 @@ ROUTES = [
         "backlog; for a mere listing or priority question, answer with tadu list or "
         "tadu prime instead.",
         r"((sig|segu)(amos|imos) (cerrando|terminando|haciendo|con) ((las )?tareas (pendientes|de tadu)|(los )?tadus?\b)|"
-        r"tareas (de tadu|pendientes).{0,60}\b(avanz\w*|termin\w*|acab\w*|cierra\w*|cerrando|"
-        r"todo lo posible|todas las que)|"
+        r"tareas (de tadu|pendientes).{0,60}\b(avanzar?|avancemos|termina(r|rlas|ndo)?|terminemos|"
+        r"acaba(r|ndo)?|acabemos|cierra|cerremos|cerrando|todo lo posible|todas las que)\b|"
         r"(acabemos|terminemos|cerremos|haz) (todas )?las tareas|"
-        r"(haz|hagamos|acabemos|terminemos) todo lo pendiente|"
+        r"(haz|hagamos|acaba|acabemos|termina|terminemos|cierra|cerremos) todo lo pendiente|"
         r"intentar terminarlas|tareas para las que me necesites)",
     ),
     (
