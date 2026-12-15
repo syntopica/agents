@@ -191,20 +191,34 @@ def main() -> None:
 
 
 def send_and_wait(page: str, text: str, run_dir: Path | None = None) -> None:
-    filled = js(
-        page,
-        # The composer is the last ProseMirror: an answer's "Escritura" canvas is one too
-        # and comes first, so querySelector typed a follow-up into it (2026-10-19).
-        # ChatGPT restores an unsent draft into a new chat's composer, and these runs
-        # never clear it: on 2026-11-06 a fresh chat opened with 28,260 characters of
-        # five earlier prompts (two clients' briefs among them), and every run had
-        # been sending the whole pile. Empty it first, then check it holds only `text`.
-        "(() => { const e = [...document.querySelectorAll('.ProseMirror')].at(-1); e.focus();"
-        " document.execCommand('selectAll'); document.execCommand('delete');"
-        f" document.execCommand('insertText', false, {json.dumps(text)});"
-        " const squash = s => s.replace(/\\s+/g, '');"
-        f" return squash(e.innerText) === squash({json.dumps(text)}) ? 'ok' : 'mismatch ' + e.innerText.length }})()",
+    # The composer is the last ProseMirror: an answer's "Escritura" canvas is one too
+    # and comes first, so querySelector typed a follow-up into it (2026-10-19).
+    composer = "[...document.querySelectorAll('.ProseMirror')].at(-1)"
+    check = (
+        "const squash = s => s.replace(/\\s+/g, '');"
+        f" return squash(e.innerText) === squash({json.dumps(text)}) ? 'ok' : 'mismatch ' + e.innerText.length"
     )
+    # ChatGPT restores an unsent draft into a new chat's composer, and these runs
+    # never clear it: on 2026-11-06 a fresh chat opened with 28,260 characters of
+    # five earlier prompts (two clients' briefs among them), and every run had
+    # been sending the whole pile. Empty it first, then check it holds only `text`.
+    fill = (
+        f"(() => {{ const e = {composer}; e.focus();"
+        " document.execCommand('selectAll'); document.execCommand('delete');"
+        f" document.execCommand('insertText', false, {json.dumps(text)}); {check} }})()"
+    )
+    reread = f"(() => {{ const e = {composer}; {check} }})()"
+    filled = js(page, fill)
+    # A --followup into an answered chat read a false mismatch on 3 of 3 first
+    # fills (2026-12-15): ProseMirror had not settled, and a moment later the
+    # composer held exactly the message. Re-read, then fill once more, before
+    # giving up.
+    for retry in (reread, fill, reread):
+        if filled == "ok":
+            break
+        print(f"composer check: {filled}; retrying", file=sys.stderr)
+        time.sleep(1)
+        filled = js(page, retry)
     if filled != "ok":
         raise RuntimeError(f"the composer does not hold only the prompt ({filled}); nothing was sent")
     wait_for(
