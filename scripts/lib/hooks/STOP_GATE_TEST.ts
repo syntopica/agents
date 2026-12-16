@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { appendFileSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs'
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { makeStopGateProject } from './constants/makeStopGateProject'
@@ -51,6 +58,38 @@ void test('stays silent when the check passes', () => {
     runStopGate(makeStopGateProject({ Makefile: 'check:\n\t@exit 0\n' }, true)),
     null,
   )
+})
+
+void test('stays silent when no timeout command is installed', (t) => {
+  const dir = makeStopGateProject({ Makefile: 'check:\n\t@exit 1\n' }, true)
+  const bin = path.join(dir, 'bin')
+  mkdirSync(bin)
+  const originalPath = process.env['PATH'] ?? ''
+  t.after(() => {
+    process.env['PATH'] = originalPath
+  })
+  const link = (name: string) => {
+    const source = originalPath
+      .split(path.delimiter)
+      .map((entry) => path.join(entry, name))
+      .find((file) => existsSync(file))
+    assert.ok(source, `${name} is not installed`)
+    symlinkSync(source, path.join(bin, name))
+  }
+  for (const name of [
+    ...['bash', 'cat', 'cut', 'find', 'grep', 'make', 'mkdir', 'python3'],
+    ...['sh', 'shasum', 'tail', 'tr', 'wc'],
+  ])
+    link(name)
+  process.env['PATH'] = bin
+  assert.equal(runStopGate(dir), null)
+
+  link('timeout')
+  appendFileSync(
+    path.join(dir, 'transcript.jsonl'),
+    '\n' + JSON.stringify({ name: 'Edit' }),
+  )
+  assert.match(String(runStopGate(dir)), /Verification gate FAILED/)
 })
 
 void test('stays silent when the project defines no check target', () => {

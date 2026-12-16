@@ -89,7 +89,11 @@ fi
 
 [ -n "$cmd" ] || remember
 
-out=$(timeout 180 $cmd 2>&1); code=$?
+# Older macOS ships no timeout, and Homebrew's coreutils may name it gtimeout.
+# Without either there is no bounded run, so there is no verdict.
+timeout_bin=$(command -v timeout || command -v gtimeout) || remember
+
+out=$("$timeout_bin" 180 $cmd 2>&1); code=$?
 [ "$code" -eq 124 ] && { : > "$slow_file"; remember; }   # timed out — do not block
 [ "$code" -eq 0 ] && remember     # passed
 

@@ -27,7 +27,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: brew install gitleaks just
+      - run: brew install gitleaks just coreutils
       - run: pnpm secrets:check
       # rules:check compares the sources with dist/, which is not tracked.
       - run: pnpm run build
