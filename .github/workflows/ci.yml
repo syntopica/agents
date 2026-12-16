@@ -35,4 +35,6 @@ jobs:
           tar -xzf "gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" gitleaks
           sudo mv gitleaks /usr/local/bin/
       - run: pnpm secrets:check
+      # rules:check compares the sources with dist/, which is not tracked.
+      - run: pnpm run build
       - run: pnpm check:ci
