@@ -81,12 +81,23 @@ checks.
    Confirm a suggested patched version is actually published: audit responses
    can name unreleased fixes. Never hide an unpatched advisory or replace a real
    audit with ignored output.
-6. When the upgrade moves a `@syntopica/*` package, run `pnpm changes` (the
-   `baseline-changes` bin of `@syntopica/quality-config`) outside CI and read
-   every changelog section it prints. Apply each `ACTION REQUIRED` item before
-   verification, then commit the updated `.baseline-versions.json` with the
-   upgrade. A repository without the script gets `"changes": "baseline-changes"`
-   and `pnpm changes &&` at the start of `check:ci`.
+6. When the upgrade moves a `@syntopica/*` package and the repository has
+   adopted the baseline (it tracks `.baseline-versions.json`; one shared config
+   alone does not count), let the CLI do the wiring instead of copying it from
+   another repository: run `pnpm dlx @syntopica/codeality install`, review the
+   plan, the packages it adds included, then repeat with `--write`. Do each
+   `manual` entry too, or waive it in `baseline.exceptions.json` with a reason
+   and an expiry date. Exit code 1 means that something is left to do. If pnpm
+   refuses the CLI because of its release age, record that and go on without it;
+   never lower the age.
+
+   In every repository where a `@syntopica/*` package moved, then run
+   `pnpm changes` (the `baseline-changes` bin of `@syntopica/quality-config`)
+   outside CI and read every changelog section it prints. Apply each
+   `ACTION REQUIRED` item before verification, then commit the updated
+   `.baseline-versions.json` with the upgrade. A repository without the script
+   gets `"changes": "baseline-changes"` and `pnpm changes &&` at the start of
+   `check:ci`.
 
 ## Verification, publication and resume
 
