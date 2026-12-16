@@ -4,13 +4,14 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { flagValue } from '../lib/machine/cli/flagValue'
 import { createSkillSourceSnapshot } from '../lib/skill-sources/createSkillSourceSnapshot'
+import { findStaleSkillSourcePin } from '../lib/skill-sources/findStaleSkillSourcePin'
 import { importInstalledSkillSource } from '../lib/skill-sources/importInstalledSkillSource'
 import { parseSkillSourceManifest } from '../lib/skill-sources/parseSkillSourceManifest'
 import { planSkillSourceApply } from '../lib/skill-sources/planSkillSourceApply'
 import { planSkillSourceInstall } from '../lib/skill-sources/planSkillSourceInstall'
-import { resolveSkillSourceHead } from '../lib/skill-sources/resolveSkillSourceHead'
 import { resolveSkillSourceManifestPath } from '../lib/skill-sources/resolveSkillSourceManifestPath'
 import { retireInstalledSkills } from '../lib/skill-sources/retireInstalledSkills'
+import { runSkillSourceRefresh } from '../lib/skill-sources/runSkillSourceRefresh'
 
 export const main = async () => {
   const apply = process.argv.includes('--apply')
@@ -19,6 +20,13 @@ export const main = async () => {
     process.env,
     process.cwd(),
   )
+  if (
+    process.argv.includes('--refresh') &&
+    !(await runSkillSourceRefresh(manifestPath))
+  ) {
+    process.exitCode = 1
+    return
+  }
   const libraryDir =
     flagValue(process.argv, '--library') ?? join(homedir(), '.agents')
   const parsed = parseSkillSourceManifest(
@@ -43,15 +51,11 @@ export const main = async () => {
     return
   }
 
-  for (const source of parsed.manifest.sources) {
-    const currentHead = resolveSkillSourceHead(source.source)
-    if (currentHead !== source.resolvedCommit) {
-      console.error(
-        `${source.id}: resolved HEAD ${currentHead ?? 'unavailable'} does not match ${source.resolvedCommit}`,
-      )
-      process.exitCode = 1
-      return
-    }
+  const stalePin = findStaleSkillSourcePin(parsed.manifest.sources)
+  if (stalePin !== undefined) {
+    console.error(stalePin)
+    process.exitCode = 1
+    return
   }
 
   const runId = new Date().toISOString().replace(/[:.]/g, '-')
