@@ -70,7 +70,6 @@ export default tseslint.config(
       },
     },
     rules: {
-      'unicorn/filename-case': 'off',
       // Hard bans / high-signal correctness
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-non-null-assertion': 'error',
@@ -142,6 +141,7 @@ export default tseslint.config(
       'unicorn/prefer-optional-catch-binding': 'error',
       'unicorn/no-null': 'off',
       'unicorn/prevent-abbreviations': 'off',
+      // check-file owns file names, per directory.
       'unicorn/filename-case': 'off',
 
       /**

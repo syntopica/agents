@@ -1,0 +1,16 @@
+{
+  "eslint:presets": {
+    "reason": "The composed presets were compared with this hand-assembled config on 2026-08-31 and left out: they would drop the boundaries policies and file naming rules and judge *_TEST.ts as production code. Techniques are copied over one at a time.",
+    "expires": "2027-06-30"
+  },
+  "npm:packages": {
+    "subject": "@syntopica/eslint-config",
+    "reason": "The composed ESLint presets are not used here; see eslint:presets.",
+    "expires": "2027-06-30"
+  },
+  "npm:config": {
+    "subject": "jscpd.threshold",
+    "reason": "Duplication was 1.30% on 2026-12-16, mostly parallel test fixtures; the threshold holds it there. The backlog item to bring it under 1% removes the flag.",
+    "expires": "2027-03-31"
+  }
+}
