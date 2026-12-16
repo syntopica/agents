@@ -31,6 +31,7 @@ POLL_S = 5
 # no mockups because it read the page between image steps), so a reply is
 # settled only when the generated-image count holds for this many polls.
 SETTLED_POLLS = 4
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
 # The composer holds four file inputs since 2026-12-03 (image-only single,
 # image/video, image multiple, any file); only the generic one attaches a chip.
 FILE_INPUT = "input[type=file][multiple]:not([accept])"
@@ -40,6 +41,14 @@ FILE_INPUT = "input[type=file][multiple]:not([accept])"
 BUSY = (
     'String([...document.querySelectorAll("button[aria-label*=Detener], [data-testid=stop-button]")]'
     '.some(b => b.getClientRects().length > 0))'
+)
+# The rating button is drawn under an answer only once it has ended (2026-12-16: absent
+# for the whole 7-minute run of a 6 Pro search answer, present in the first poll after
+# it). It ends the wait even if a stop control stays on screen, which had kept a
+# finished 6 Pro run polling for 40 minutes (2026-12-13).
+ANSWERED = (
+    'String([...([...document.querySelectorAll("[data-content-search-turn-key]")].at(-1)'
+    '?.querySelectorAll("button[aria-label^=Valorar]") ?? [])].length > 0)'
 )
 # The user's attachments: alt "Archivo adjunto del usuario" until 2026-12, then
 # the uploaded file's name with a .webp extension (2026-12-14: a run counted
@@ -179,10 +188,13 @@ def main() -> None:
     # four runs started together on 2026-10-26 each delivered 1 of 2-6
     # screenshots, and ChatGPT critiqued screens it never saw. Count what the
     # sent message holds rather than trust the composer.
+    # Documents show no image in the message, so only screenshots are counted.
+    images = [s for s in shots if Path(s).suffix.lower() in IMAGE_SUFFIXES]
     sent = int(js(page, SENT_ATTACHMENTS))
-    if sent < len(shots):
+    if sent < len(images):
         raise RuntimeError(
-            f"the message carried {sent} of {len(shots)} screenshots; rerun alone, not beside another run"
+            f"the message carried {sent} of {len(images)} screenshots; rerun alone, not beside"
+            f" another run. The answer can still be saved: --collect {page}"
         )
     nudge_stalled(page)
     if len(read_answer(page)) < 200:
@@ -246,8 +258,8 @@ def send_and_wait(page: str, text: str, run_dir: Path | None = None) -> None:
     # 2026-10-15), the chat can still be reopened and read with --collect.
     if run_dir is not None:
         (run_dir / "chat-url.txt").write_text(js(page, "location.href") + "\n")
-    # Finished means no stop button and the same image count for SETTLED_POLLS
-    # polls in a row; image tools pause between steps.
+    # Finished means a rated answer or no stop button, and the same image count,
+    # for SETTLED_POLLS polls in a row; image tools pause between steps.
     deadline = time.time() + TIMEOUT_S
     stable, last = 0, -1
     while stable < SETTLED_POLLS:
@@ -255,7 +267,8 @@ def send_and_wait(page: str, text: str, run_dir: Path | None = None) -> None:
             raise TimeoutError("timed out waiting for the answer to settle")
         time.sleep(POLL_S)
         count = len(json.loads(js(page, IMAGE_SRCS)))
-        stable = 0 if js(page, BUSY) == "true" or count != last else stable + 1
+        writing = js(page, ANSWERED) != "true" and js(page, BUSY) == "true"
+        stable = 0 if writing or count != last else stable + 1
         last = count
 
 
