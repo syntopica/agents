@@ -191,6 +191,11 @@ def main() -> None:
 
 
 def send_and_wait(page: str, text: str, run_dir: Path | None = None) -> None:
+    # A tab Orca had put to sleep reloads on first use, and the composer mounts
+    # late: a --followup died on `undefined.focus` (2026-12-16).
+    wait_for(
+        page, 'String(!!document.querySelector(".ProseMirror"))', "the composer", 60
+    )
     # The composer is the last ProseMirror: an answer's "Escritura" canvas is one too
     # and comes first, so querySelector typed a follow-up into it (2026-10-19).
     composer = "[...document.querySelectorAll('.ProseMirror')].at(-1)"
