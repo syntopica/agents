@@ -2,6 +2,7 @@ import { serverEnvForTarget } from '../../domains/mcp/serverEnvForTarget'
 import type { McpManifest } from '../../domains/mcp/types/McpManifest'
 import type { McpTarget } from '../../domains/mcp/types/McpTarget'
 import { expandedCommand } from './expandedCommand'
+import { renderClaudeHeaders } from './renderClaudeHeaders'
 import { renderValueMapForTarget } from './renderValueMapForTarget'
 import { toStringArgs } from './toStringArgs'
 
@@ -22,8 +23,8 @@ export const renderClaudeServers = (
       serverEnvForTarget(server, target),
       env,
     )
-    const headerMap = renderValueMapForTarget(server.headers ?? {}, env)
-    const serverMissing = [...envMap.missing, ...headerMap.missing]
+    const headers = renderClaudeHeaders(server, target, env)
+    const serverMissing = [...envMap.missing, ...headers.missing]
 
     if (serverMissing.length > 0) {
       missing.push(...serverMissing)
@@ -50,9 +51,7 @@ export const renderClaudeServers = (
     servers[name] = {
       type: server.transport,
       url: server.url,
-      ...(Object.keys(headerMap.values).length > 0
-        ? { headers: headerMap.values }
-        : {}),
+      ...headers.fields,
     }
   }
 

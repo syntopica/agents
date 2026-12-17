@@ -123,3 +123,29 @@ void test('a target env override applies only to that target', () => {
     env: { LOG_LEVEL: 'debug', SYNTOPICA_DATA: '/data' },
   })
 })
+
+void test('a headers helper replaces the environment headers and needs no variable', () => {
+  const { servers, missing } = renderClaudeServers(
+    {
+      servers: {
+        context7: {
+          targets: ['claude-secondary', 'codex'],
+          transport: 'http',
+          url: 'https://mcp.context7.com/mcp',
+          headers: { CONTEXT7_API_KEY: { from_env: 'CONTEXT7_API_KEY' } },
+          target_overrides: {
+            'claude-secondary': { headers_helper: '/bin/context7-headers' },
+          },
+        },
+      },
+    },
+    'claude-secondary',
+    {},
+  )
+  assert.deepEqual(missing, [])
+  assert.deepEqual(servers['context7'], {
+    type: 'http',
+    url: 'https://mcp.context7.com/mcp',
+    headersHelper: '/bin/context7-headers',
+  })
+})

@@ -2,6 +2,8 @@ import { promises as fs } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { ROOT } from '../constants/ROOT'
+import { assertKnownFlags } from '../lib/machine/cli/assertKnownFlags'
+import { MACHINE_APPLY_FLAGS } from '../lib/machine/cli/constants/MACHINE_APPLY_FLAGS'
 import { flagValue } from '../lib/machine/cli/flagValue'
 import { loadMcpManifest } from '../lib/machine/cli/loadMcpManifest'
 import { loadPluginsManifest } from '../lib/machine/cli/loadPluginsManifest'
@@ -45,6 +47,9 @@ import type { DomainResult } from '../lib/machine/types/DomainResult'
 import type { RunReport } from '../lib/machine/types/RunReport'
 
 export const main = async () => {
+  // An unrecognised flag such as --help must never fall through to a real apply.
+  assertKnownFlags(process.argv, MACHINE_APPLY_FLAGS)
+
   const home = homedir()
   const asJson = process.argv.includes('--json')
   const flag = flagValue(process.argv, '--instance')

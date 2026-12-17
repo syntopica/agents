@@ -44,3 +44,13 @@ void test('known switches and valued flags with their values pass', () => {
     [],
   )
 })
+
+void test('the leading separator pnpm passes through is not a flag', () => {
+  assert.deepEqual(
+    unknownFlags(['node', 'command', '--', '--json', '--help'], {
+      switches: ['--json'],
+      valued: [],
+    }),
+    ['--help'],
+  )
+})
