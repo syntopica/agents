@@ -135,3 +135,26 @@ void test('a credential literal in a target env override fails validation', () =
     ),
   )
 })
+
+void test('a headers helper is only an absolute path without arguments', () => {
+  const parseWithHelper = (helper: unknown) =>
+    parseMcpManifest({
+      servers: {
+        context7: {
+          targets: ['claude-secondary'],
+          transport: 'http',
+          url: 'https://mcp.context7.com/mcp',
+          target_overrides: { 'claude-secondary': { headers_helper: helper } },
+        },
+      },
+    })
+
+  assert.equal(parseWithHelper('/Users/me/.local/bin/headers').ok, true)
+  for (const helper of [
+    '/bin/echo short-key',
+    'headers',
+    { from_env: 'HELPER' },
+  ]) {
+    assert.equal(parseWithHelper(helper).ok, false)
+  }
+})

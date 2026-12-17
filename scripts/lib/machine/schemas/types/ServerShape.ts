@@ -4,6 +4,6 @@ export interface ServerShape {
   headers?: Record<string, unknown>
   target_overrides?: Record<
     string,
-    { env?: Record<string, unknown> } | undefined
+    { env?: Record<string, unknown>; headers_helper?: unknown } | undefined
   >
 }

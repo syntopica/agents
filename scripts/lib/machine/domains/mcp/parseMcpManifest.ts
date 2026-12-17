@@ -1,4 +1,5 @@
 import { findCredentialLiterals } from '../../schemas/findCredentialLiterals'
+import { collectHeadersHelperErrors } from './collectHeadersHelperErrors'
 import { collectRequiredErrors } from './collectRequiredErrors'
 import { collectStartupTimeoutErrors } from './collectStartupTimeoutErrors'
 import { collectTargetErrors } from './collectTargetErrors'
@@ -35,6 +36,8 @@ export const parseMcpManifest = (raw: unknown): ParseResult => {
       server['default_tools_approval_mode'],
       errors,
     )
+
+    collectHeadersHelperErrors(name, server, errors)
 
     for (const finding of findCredentialLiterals(server)) {
       errors.push(`${name}: ${finding}`)
