@@ -34,6 +34,10 @@
         {
           "type": "command",
           "command": "${CLAUDE_PLUGIN_ROOT}/hooks/paused-job-guard.sh"
+        },
+        {
+          "type": "command",
+          "command": "${CLAUDE_PLUGIN_ROOT}/hooks/pkill-option-order-guard.sh"
         }
       ]
     }
