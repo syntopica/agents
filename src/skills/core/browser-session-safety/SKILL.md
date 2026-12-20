@@ -25,16 +25,23 @@ Orca does not need it either: put the brief below in its prompt instead.
 
 Subagent brief, verbatim: _Browser work runs only in Orca's embedded browser
 (`orca tab ...`, see the `orca-cli` skill). Check `orca tab profile list --json`
-for the login; if none holds it, stop and report, never fall back to the real
+for the login; if none holds it, sign in there with the password manager item
+and its one-time code, each value piped through stdin, and stop and report only
+when no item exists or the site wants a passkey. Never fall back to the real
 Chrome or a fresh/isolated profile. The real Chrome may only be read with
 `chrome-cli source -t <id>` / `info -t <id>`. Prefer an API from the access map
 over any browser._
 
 0a. **Every browser task runs in Orca's embedded browser**: application forms,
 public boards, anything an API does not cover, and every logged-in site. When no
-Orca profile holds the login, ask the owner to import the relevant Chrome
-profile through Orca's UI or sign in there. Do not fall back to Chrome, even
-with the screen locked; the owner can resume using it during automation.
+Orca profile holds the login, sign in there yourself: read the username,
+password and one-time code from the password manager and pipe each into
+`orca fill --value-stdin`, never as an argument, so no value reaches a
+transcript or the process list. When the site offers a passkey first, dismiss it
+and choose the authenticator-app route. Ask the owner only when no item exists
+for the account or the site insists on a device only the owner holds. Do not
+fall back to Chrome, even with the screen locked; the owner can resume using it
+during automation.
 
 Use `orca tab profile list --json` to inspect available profiles. Profile names,
 account mappings, and authentication observations belong in private instance
