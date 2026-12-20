@@ -90,6 +90,16 @@ consumes stdin and codex waits on it until the timeout, logging only "Reading
 additional input from stdin...". Outside a git repository it also needs
 `--skip-git-repo-check`.
 
+**A rewritten prompt is not yet behaviour.** When the instruction guides an
+agent that writes prompts for other models, also run each rewritten prompt on
+the target model as an agent in a fixture, and add the unrevised prompt as a
+third arm. If that arm passes too, the fixture cannot fail and the result is a
+ceiling, not a tie. On 2026-12-20 every verification and finishing fixture hit
+that ceiling; only the "never" fixture separated (unrevised 0/6). Read the
+traces before trusting a trace metric: agents write a file and run the tests in
+one shell call, which an "edit before test" index comparison scored as untested.
+Agents run without a sandbox write outside their working directory.
+
 ## The adversarial pass is not optional
 
 Hand the bench and the claims to a fresh `codex exec --sandbox read-only` and
