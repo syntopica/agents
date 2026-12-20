@@ -12,6 +12,7 @@ any path-scoped rule loads, and the superpowers `writing-skills` skill points at
 A skill's source is `<checkout>/src/skills/core/<name>/SKILL.md`, registered
 in `src/skills/skill-rules.map.json`; a private instance skill lives in
 `$AGENTS_INSTANCE_SKILLS_DIR/core/<name>/SKILL.md`, registered in that root's
-`skill-rules.map.json`. Then run `skills:compile` and `skills:link`. `~/.claude/skills/`, `~/.agents/` and the rocket-agents-library
-checkout are generated output the link wipes: `ui-verification-loop` was
-written there on 2026-09-11 and erased that night. Gates: `skill-self-healing`.
+`skill-rules.map.json`. Then run `skills:compile` and `skills:link`. `~/.claude/skills/`, `~/.agents/` and the rocket-agents-library's
+`skills/core/` are generated output the link wipes: `ui-verification-loop` was
+written there on 2026-09-11 and erased that night. The library's curated
+skills outside `skills/core/`, such as `codex`, are authored in the library. Gates: `skill-self-healing`.
