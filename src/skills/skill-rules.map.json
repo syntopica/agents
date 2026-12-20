@@ -74,6 +74,9 @@
         "@rules/core/security-baseline.mdc"
       ]
     },
+    "model-refresh": {
+      "rules": ["@rules/core/agent-discipline.mdc"]
+    },
     "design-quality": {
       "rules": ["@rules/core/agent-discipline.mdc"]
     },

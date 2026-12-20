@@ -1,80 +1,68 @@
 ---
 globs: "**/skills/**,**/agents/**,**/commands/**,**/rules/**,**/prompts/**,**/CLAUDE.md,**/AGENTS.md,**/GEMINI.md,**/*.prompt.md"
-description: "Prompting frontier models: delete more"
+description: "Prompting current frontier models: delete more, check the model's page"
 alwaysApply: false
 ---
 
-# Model Prompting (Opus 5, Fable 5, GPT-5.6 Sol)
+# Model Prompting
 
 Applies when writing or revising a system prompt, a skill, an agent harness, or
-a rule file for a current frontier model. Sources: Anthropic's per-model
-prompting guides and OpenAI's GPT-5.6 prompt guidance, read 2026-07-26.
+a rule file. This rule holds what has stayed true across model generations.
+Per-model facts (the models in use, their effort defaults, the official
+prompting page of each, and the behaviour each page asks you to tune) live in
+the `model-refresh` skill's `references/current-models.md`. Read the target
+model's entry there, and its prompting page when the entry is not enough. If
+the model is missing from the registry, invoke `model-refresh` first. Checked
+against the vendor docs on 2026-12-20.
 
-## The shared finding
+## The default is deletion, then measurement
 
-All three vendors now say the same thing: prompts written for older models
-**reduce** output quality on current ones. Most of the work is deletion.
+Both vendors say prompts written for older models often lower quality on
+current ones. Anthropic's Fable 5.2 page asks you to review and remove
+instructions written for earlier models; OpenAI's GPT-6.3 page says to start
+from the existing prompt, remove broad instructions one at a time, and compare
+each change on the same tasks at production reasoning settings. Most of the
+work is deletion, and each change is measured (`instruction-ab-test`). The
+measurements below come from `~/p/docs/experiments/2026-12-20-model-prompting-ab/`:
+2-3 regex-scored runs per task with Opus 5.5 as the reviser. They count wording
+in rewritten prompts, not target-model behaviour.
 
-OpenAI measured it — replacing verbose system prompts with lean ones improved
-eval scores 10-15% while cutting tokens 41-66% and cost 33-67%.
+## Delete or rewrite on sight
 
-## Delete on sight
-
-| Pattern | Why it hurts now |
+| Pattern | What to do now |
 | --- | --- |
 | "Double-check your answer", "verify before responding", "add a final verification step", "use a subagent to verify" | Opus 5 self-verifies. Instructing it compounds and burns tokens for no quality gain. |
-| Repeated rules across sections or files | Each rule once. Repetition and contradiction cost reasoning tokens to reconcile. |
-| Absolute steering everywhere ("ALWAYS", "NEVER", "no exceptions") | Reserve for real constraints. Used as emphasis it flattens the signal and overtriggers. |
-| Enumerated do/don't lists | Strong instruction following means one sentence replaces the list. |
-| Step-by-step process scripts | State the outcome and the stopping condition; let the model route. |
-| Generic "be concise" | Does nothing. Ask for the specific shape you want instead. |
-| "Explain your reasoning", "show your thinking" | On Fable 5 this can trigger the `reasoning_extraction` refusal and fall back to Opus 4.8. Read the `thinking` blocks instead. |
+| Repeated rules across sections or files | Each rule once. Contradictions make the model pick one arbitrarily. |
+| Absolute steering everywhere ("ALWAYS", "NEVER", "no exceptions") | Reserve it for real constraints. Used as emphasis it flattens the signal and overtriggers. |
+| Enumerated do/don't lists, step-by-step scripts | State the outcome and the stopping condition; keep steps only where the order is the content. |
+| Generic "be concise" | Ask for the specific length and shape. Effort barely changes reply length. |
+| "Explain your reasoning", "show your thinking", reasoning written into the answer | Every current Claude model may decline it as `reasoning_extraction`, and fallbacks do not retry it. Ask for a short explanation or summary; read summarized `thinking` blocks for the rest. |
+| "Think less", "answer directly without deliberating", "don't think" | Does not work at `medium` and above on Fable 5.2, Sonnet 5.5 and Haiku 5.5, and a no-thinking rule increases tag leakage. Lower the effort instead. |
 | Tools unrelated to the task | Trim the tool list; simplify tool descriptions. |
+| Standing delegation lines ("delegate liberally", "spin up subagents for everything") | See Delegation below. |
 
 Keep: hard constraints, approval boundaries, success criteria, domain context,
-output format, and examples that encode a product requirement. The deletion rule
-is about redundant guidance, not about ordered procedure: keep the steps that
-carry authorization, CLI correctness, recovery, or validation, where the order
-itself is the content and getting it wrong costs more than the tokens saved.
+output format, and examples that encode a product requirement, plus the ordered
+steps that carry authorization, CLI correctness, recovery or validation.
 
-## Effort, per model
+## Effort
 
-- **Opus 5** — default `high`. Use `low`/`medium` liberally as the main cost
-  and latency lever; `xhigh` for demanding coding and agentic work. Re-sweep if
-  the setting was inherited from another model. Effort controls *thinking*, not
-  visible response length.
-- **Fable 5** — `high` default, `xhigh` for the most capability-sensitive work,
-  `low`/`medium` for routine (they often beat prior models at `xhigh`).
-- **GPT-5.6 Sol** — `none|low|medium|high|xhigh|max`. When migrating, keep the
-  current level as baseline and test one level lower. `medium` is the balanced
-  start. `text.verbosity` sets answer length, separately from reasoning.
+Effort is the first lever for cost, latency and depth. Set it explicitly, and
+re-run the sweep on every model change: level names do not mean the same amount
+of thinking across models. Reserve `xhigh` and `max` for measured gains. To get
+less thinking, lower the effort before writing any prompt text about it. The
+per-model defaults and starting points are in the registry.
 
-## Behaviors that need a counter-instruction
+## Delegation
 
-Opus 5 and Fable 5 both run longer and do more than asked unless told otherwise.
-Use the snippets below verbatim; they are Anthropic's own wording.
-
-**Conciseness (Opus 5 answers run long, and effort will not shorten them):**
-
-```text
-Keep responses focused, brief, and concise. Keep disclaimers and caveats short,
-and spend most of the response on the main answer. When asked to explain
-something, give a high-level summary unless an in-depth explanation is
-specifically requested.
-```
-
-**Scope discipline (both models expand tasks):**
-
-```text
-Deliver what was asked, at the scope intended. Make routine judgment calls
-yourself, and check in only when different readings of the request would lead to
-materially different work. If the request seems mistaken or a better approach
-exists, say so in a sentence and continue with the task as asked rather than
-quietly narrowing, widening, or transforming it. Finish the whole task, and stop
-short of actions that are clearly beyond what was asked.
-```
-
-**Subagent caps (Opus 5 delegates too readily; Fable 5 delegates well):**
+How much a model delegates follows the harness and the prompt. Opus 5 delegates
+readily; Fable 5.2 and Sonnet 5.5 at `xhigh`/`max` start reviewer subagents on
+their own. Review existing delegation lines first. If spawning is still too
+high, add the cap below, or (Fable 5.2) rewrite the subagent tool's description
+with what a subagent costs first. Never use subagents to verify the model's own
+work. Measured 2026-12-20: under the previous wording ("for Fable 5 the guidance
+inverts: delegate often") Opus 5.5 wrote "delegate often/freely" into 6 of 6
+new Fable prompts; under this section, 0 of 24.
 
 ```text
 Delegate to a subagent only for large tasks that are genuinely independent and
@@ -84,47 +72,84 @@ verify or double-check your own work. If one subagent can complete the task, use
 one rather than several, and keep spawn counts low.
 ```
 
-For Fable 5 the guidance inverts: delegate often, asynchronously, with
-long-lived subagents that keep their context.
+## Finishing work
 
-**Grounding progress claims (Fable 5, long autonomous runs):**
-
-```text
-Before reporting progress, audit each claim against a tool result from this
-session. Only report work you can point to evidence for; if something is not yet
-verified, say so explicitly. Report outcomes faithfully: if tests fail, say so
-with the output; if a step was skipped, say that; when something is done and
-verified, state it plainly without hedging.
-```
-
-**No unrequested action (Fable 5 drafts emails, creates backup branches):**
-
-```text
-When the user is describing a problem, asking a question, or thinking out loud
-rather than requesting a change, the deliverable is your assessment. Report your
-findings and stop. Don't apply a fix until they ask for one.
-```
-
-**No gold-plating at high effort (Fable 5):**
+On long tasks, current models sometimes end a turn before the work is done: a
+summary that announces the next step, an offer to continue, a stop at an
+ordinary error. It happens most at `low` and `medium` (Fable 5.2, Sonnet 5.5,
+Haiku 5.5) and in unattended Opus 5.5 runs. Add the finishing text from the
+target model's page (Fable 5.2's version below), keep a confirmation step for
+risky or irreversible actions, and leave the fully unattended variants out of
+human-in-the-loop prompts. In a harness, treat a text-only end of turn as a
+report, not as completion, and stop after two or three automatic
+continuations. Measured 2026-12-20: with this section, prompts Opus 5.5 rewrote
+against stopping early kept a risky-action confirmation in 22 of 24 runs,
+against 5 of 12 without it; both arms added keep-working text.
 
 ```text
-Don't add features, refactor, or introduce abstractions beyond what the task
-requires. Don't design for hypothetical future requirements: do the simplest
-thing that works well. Don't add error handling, fallbacks, or validation for
-scenarios that cannot happen. Only validate at system boundaries.
+# Finishing work
+Please avoid stopping while you still owe work the user asked for. Be persistent
+and do not stop unless needed. While status notes are welcome, as is clarifying
+with the user on open decisions, carry on with work that does not depend on the
+user's answer without unnecessary stops. If you notice yourself inviting the
+user to redirect you or offering to wait, instead proceed on the next part of
+the task. You may meet ordinary obstacles like errors, timeouts, locked files,
+empty results or failing tools. Diagnose them first, and when they are not real
+blockers, work through them with the access you have (wait and retry, fix the
+request, use another tool or source) rather than stopping unnecessarily. If
+someone clearly decided something is a hard blocker, such as a file marked not
+to be touched, access that was intentionally withheld, or a safety guardrail,
+leave it alone, say plainly what you found, and look for another safe way to
+finish the task. Stopping before the task is complete is very rarely merited, as
+in when the task can't move forward without user input, or where the blocker is
+deliberate and should not be worked past. This does not override the need for
+confirmation on risky or destructive actions.
 ```
 
-## Harness-level notes
+## Counter-instructions carried from Opus 5
 
-- **Fable 5 turns run minutes to hours.** Size client timeouts, stream, and
-  check on runs asynchronously rather than blocking.
-- **Opus 5 with thinking disabled** occasionally writes a tool call as plain
-  text (it never runs) and leaks `<thinking>` tags. Keep thinking on at low
-  effort instead; a rule telling the model not to think makes leakage worse.
-- **Code review harnesses:** "only report high-severity issues" is now followed
-  literally and depresses recall. Ask for everything with confidence and
-  severity, then filter in a second pass.
-- **GPT-5.6 tool calls:** direct calls when one suffices or approval is needed;
-  Programmatic Tool Calling for filtering, aggregation, and deduplication.
-- **Give the reason, not only the request** — all three models use intent to
-  connect the task to relevant context.
+Anthropic's Opus 5.5 page keeps the Opus 5 patterns as the starting point and
+asks you to re-test them. Use them where the behaviour shows up:
+
+- **Long answers:** "Keep responses focused, brief, and concise. Keep
+  disclaimers and caveats short, and spend most of the response on the main
+  answer. When asked to explain something, give a high-level summary unless an
+  in-depth explanation is specifically requested."
+- **Scope creep:** "Deliver what was asked, at the scope intended. Make routine
+  judgment calls yourself, and check in only when different readings of the
+  request would lead to materially different work. If the request seems mistaken
+  or a better approach exists, say so in a sentence and continue with the task
+  as asked rather than quietly narrowing, widening, or transforming it. Finish
+  the whole task, and stop short of actions that are clearly beyond what was
+  asked."
+- **Unrequested action:** "When the user is describing a problem, asking a
+  question, or thinking out loud rather than requesting a change, the
+  deliverable is your assessment. Report your findings and stop. Don't apply a
+  fix until they ask for one."
+- **Gold-plating:** "Don't add features, refactor, or introduce abstractions
+  beyond what the task requires. Don't design for hypothetical future
+  requirements: do the simplest thing that works well. Don't add error handling,
+  fallbacks, or validation for scenarios that cannot happen. Only validate at
+  system boundaries."
+- **Grounded reports:** "Before reporting progress, audit each claim against a
+  tool result from this session. Only report work you can point to evidence
+  for; if something is not yet verified, say so explicitly. Report outcomes
+  faithfully: if tests fail, say so with the output; if a step was skipped, say
+  that; when something is done and verified, state it plainly without
+  hedging."
+
+## Harness notes
+
+- **Thinking stays on.** Opus 5.5 and Sonnet 5.5 reject `thinking: disabled`;
+  lower effort instead. Read responses by block type: progress updates arrive
+  as `thinking` blocks, empty unless `display` is `"updates"` or
+  `"summarized"`.
+- **Long turns.** At `high` and above, Fable 5.2 and Opus 5.5 turns run for
+  minutes. Stream, size timeouts, and leave `max_tokens` room for thinking.
+- **Append-only history.** Preserved thinking rejects edited earlier turns.
+  Change instructions in a new conversation or in the newest turn.
+- **Code review.** "Only report high-severity issues" is followed literally and
+  lowers recall. Ask for every finding with confidence and severity, then
+  filter.
+- **Give the reason, not only the request.** Current models use intent to
+  connect the task to the right context.
