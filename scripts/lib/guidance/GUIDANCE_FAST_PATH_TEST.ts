@@ -114,6 +114,27 @@ void test('guidance fast paths are deterministic and conflict-aware', () => {
     }).kind,
     'converged',
   )
+  const handRendered = createSources(true)
+  for (const [livePath, overlayPath] of [
+    ['live/claude/CLAUDE.md', 'canonical/claude-overlay.md'],
+    ['live/codex/AGENTS.md', 'canonical/codex-overlay.md'],
+  ] as const) {
+    const render = renderGuidanceDocument(
+      handRendered.values['canonical/shared.md'] ?? '',
+      handRendered.values[overlayPath] ?? '',
+    )
+    handRendered.values[livePath] = render
+    handRendered.hashes[livePath] = sha256Text(render)
+  }
+  assert.equal(
+    resolveGuidanceFastPath({
+      sources: handRendered,
+      policy,
+      acceptPublished: true,
+    }).kind,
+    'adopt',
+    'live documents equal to the canonical render need no reconciliation',
+  )
   for (const livePath of ['live/claude/CLAUDE.md', 'live/codex/AGENTS.md']) {
     for (const localEdit of [
       'Preserve local instruction discovery requirements.\n',

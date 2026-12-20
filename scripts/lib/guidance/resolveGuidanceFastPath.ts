@@ -46,11 +46,19 @@ export const resolveGuidanceFastPath = (
       warning: 'guidance already converged; reconciliation agent not run',
     }
   if (!options.acceptPublished) return { kind: 'reconcile' }
+  // A live document already equal to the render of the canonical sources holds
+  // no local edit to preserve, so a hand render does not need the reconciler.
+  const liveEqualsRender =
+    documents.claudeDocument ===
+      renderGuidanceDocument(documents.shared, documents.claudeOverlay) &&
+    documents.codexDocument ===
+      renderGuidanceDocument(documents.shared, documents.codexOverlay)
   if (
-    currentOutputHashes.claudeDocument !==
+    !liveEqualsRender &&
+    (currentOutputHashes.claudeDocument !==
       parsed.state.outputHashes.claudeDocument ||
-    currentOutputHashes.codexDocument !==
-      parsed.state.outputHashes.codexDocument
+      currentOutputHashes.codexDocument !==
+        parsed.state.outputHashes.codexDocument)
   )
     return { kind: 'reconcile' }
   // The rules inventory and linked rules are not adopted text: the published
