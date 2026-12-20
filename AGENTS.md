@@ -91,8 +91,8 @@ Releases use the `brp-release` workflow.
 - One file contains one exported unit and one responsibility. Dependencies are
   explicit imports.
 - Existing migrations require explicit user confirmation before editing.
-- Use `apply_patch` for source edits. Stage only intended paths; never use
-  `git add -A`.
+- Edit sources with `apply_patch` in Codex or the Edit tool in Claude Code.
+  Stage only intended paths; never use `git add -A`.
 
 <!-- tadu:rule v6 -->
 

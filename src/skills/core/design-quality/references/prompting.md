@@ -23,6 +23,9 @@ Sources:
   https://developers.openai.com/api/docs/guides/frontend-prompt
 - [O-54] OpenAI, Designing delightful frontends with GPT-5.4:
   https://developers.openai.com/blog/designing-delightful-frontends-with-gpt-5-4
+- [A-55] Anthropic, Prompting Claude Opus 5.5, "Frontend design defaults" (read
+  2026-12-20):
+  https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5
 - [O-FS] OpenAI `frontend-skill` (removed 2026-04-23, kept locally):
   https://github.com/openai/skills/tree/82d2c5b/skills/.curated/frontend-skill
 - [O-G5] OpenAI cookbook GPT-5, 5.1 and 5.2 prompting guides, and the Codex
@@ -37,9 +40,16 @@ Sources:
   background, serif display type, italic accents and a terracotta accent. The
   docs say it "will feel off for dashboards, dev tools, fintech, healthcare, or
   enterprise apps". [A-48] [A-S5]
-- **Negative instructions only move the default.** "Don't use cream" or "make it
-  clean and minimal" lands on a different fixed palette. Even after a font ban,
-  the model converges on a new favourite (Space Grotesk). [A-48] [A-BL] [A-CB]
+- **Negative instructions move the default rather than removing it.** "Make it
+  clean and minimal" or "avoid a generic AI look" lands on a different fixed
+  palette, and after a font ban the model converges on a new favourite (Space
+  Grotesk). [A-48] [A-BL] [A-CB] A list that names the patterns does remove
+  them: on Opus 5.5 the page's five-item avoid-list took them from 3.4 per page
+  to 0, but the pages moved to a new house style instead (a dark navy background
+  in 4 of 5, a highlighted headline word in 4 of 5). Extend the list after each
+  round, as the Opus 5.5 page advises, and lead with the specification below.
+  [A-55] (`~/p/docs/experiments/2026-12-20-model-prompting-ab/v2/design/`, 5
+  pages per arm, 2026-12-20)
 - **Fix: give a concrete specification.** Models follow explicit specs
   precisely: hex palette, radius ("4px everywhere"), type character, section
   structure, hover behaviour and its duration. [A-48] [O-54]

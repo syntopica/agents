@@ -3,14 +3,15 @@ description: "Where a skill is authored, and why writing it anywhere else erases
 alwaysApply: true
 ---
 
-# Skills are authored in rocket-agents, nowhere else
+# Skills are authored at their source root, nowhere else
 
 Unscoped on purpose: it matters at the first Write of a new `SKILL.md`, before
 any path-scoped rule loads, and the superpowers `writing-skills` skill points at
 `~/.claude/skills/`, which here deletes the skill.
 
-The only source is `<checkout>/src/skills/core/<name>/SKILL.md`,
-registered in `src/skills/skill-rules.map.json`, then `skills:compile` and
-`skills:link`. `~/.claude/skills/`, `~/.agents/` and the rocket-agents-library
+A skill's source is `<checkout>/src/skills/core/<name>/SKILL.md`, registered
+in `src/skills/skill-rules.map.json`; a private instance skill lives in
+`$AGENTS_INSTANCE_SKILLS_DIR/core/<name>/SKILL.md`, registered in that root's
+`skill-rules.map.json`. Then run `skills:compile` and `skills:link`. `~/.claude/skills/`, `~/.agents/` and the rocket-agents-library
 checkout are generated output the link wipes: `ui-verification-loop` was
 written there on 2026-09-11 and erased that night. Gates: `skill-self-healing`.

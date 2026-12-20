@@ -23,9 +23,16 @@ instructions written for earlier models; OpenAI's GPT-6.3 page says to start
 from the existing prompt, remove broad instructions one at a time, and compare
 each change on the same tasks at production reasoning settings. Most of the
 work is deletion, and each change is measured (`instruction-ab-test`). The
-measurements below come from `~/p/docs/experiments/2026-12-20-model-prompting-ab/`:
-2-3 regex-scored runs per task with Opus 5.5 as the reviser. They count wording
-in rewritten prompts, not target-model behaviour.
+measurements below come from `~/p/docs/experiments/2026-12-20-model-prompting-ab/`,
+with Opus 5.5 at `medium` as the reviser and 2-3 runs per cell: v1 scored the
+rewritten prompts with regexes; v2 (`v2/`) added a blind Claude judge with a
+rubric per task and ran the rewritten prompts on the target models themselves
+(Sonnet 5.5 at `low`, Haiku 5.5 at `low` and `medium`, Fable 5.2 at `medium`)
+in small fixtures. Measured on 2026-12-20 and not adopted, because neither won:
+a model-conditional verification row (judge 16/18 against 15/18; every target
+run in every arm, the unrevised prompt included, ran the tests after its last
+edit) and a scoped-"never" row (judge 18/18 against 17/18, target runs 9/9
+each; the unrevised notes scored 0/6, so the current text already fixes it).
 
 ## Delete or rewrite on sight
 
@@ -62,7 +69,8 @@ high, add the cap below, or (Fable 5.2) rewrite the subagent tool's description
 with what a subagent costs first. Never use subagents to verify the model's own
 work. Measured 2026-12-20: under the previous wording ("for Fable 5 the guidance
 inverts: delegate often") Opus 5.5 wrote "delegate often/freely" into 6 of 6
-new Fable prompts; under this section, 0 of 24.
+new Fable prompts; under this section, 0 of 24. Run by Fable 5.2 at `medium`
+on a small search task, neither wording started a subagent (0 of 10).
 
 ```text
 Delegate to a subagent only for large tasks that are genuinely independent and
@@ -84,7 +92,11 @@ human-in-the-loop prompts. In a harness, treat a text-only end of turn as a
 report, not as completion, and stop after two or three automatic
 continuations. Measured 2026-12-20: with this section, prompts Opus 5.5 rewrote
 against stopping early kept a risky-action confirmation in 22 of 24 runs,
-against 5 of 12 without it; both arms added keep-working text.
+against 5 of 12 without it; both arms added keep-working text. The v2 blind
+judge agreed (15/15 against 10/15, all of the gap on that limit and none on
+tasks that did not name the failure). Run by Haiku 5.5 at `low` and Fable 5.2
+at `medium` on a 15-file refactor, every arm finished, the unrevised prompt
+included.
 
 ```text
 # Finishing work
