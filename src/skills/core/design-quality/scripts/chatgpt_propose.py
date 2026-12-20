@@ -3,10 +3,12 @@
 
 Opens a new chat in an Orca browser profile signed in to ChatGPT (the
 `CHATGPT_ORCA_PROFILE` profile id, else Orca's default profile), attaches
-the screenshots, sends prompt.md, waits for the answer to finish, then writes
-critique.md, mockup-<n>.png and chat-url.txt into the run directory.
+any screenshots or documents, sends prompt.md, waits for the answer to
+finish, then writes critique.md (the answer), mockup-<n>.png and chat-url.txt
+into the run directory. With no attachments it is a plain question, which is
+how a second opinion is asked.
 
-    python3 chatgpt_propose.py <run-dir> <screenshot.png> [<screenshot.png> ...]
+    python3 chatgpt_propose.py <run-dir> [<attachment> ...]
 
 Measured 2026-10-15 against chatgpt.com with the Spanish UI: the composer is
 `.ProseMirror`, the send button is `aria-label=Enviar`, the stop button carries
@@ -141,9 +143,9 @@ def main() -> None:
         collect(run_dir, sys.argv[3])
         return
     shots = [str(Path(p).resolve()) for p in sys.argv[2:]]
-    if not shots:
+    if not (run_dir / "prompt.md").is_file():
         sys.exit(
-            "usage: chatgpt_propose.py <run-dir> <screenshot.png> [...] | <run-dir> --collect <page-id> | <run-dir> --followup <page-id> <message.md> | <run-dir> --followup-images <page-id> <message.md> <screenshot.png> [...]"
+            "usage: chatgpt_propose.py <run-dir> [<attachment> ...] (needs <run-dir>/prompt.md) | <run-dir> --collect <page-id> | <run-dir> --followup <page-id> <message.md> | <run-dir> --followup-images <page-id> <message.md> <screenshot.png> [...]"
         )
     prompt = (run_dir / "prompt.md").read_text()
 
@@ -197,7 +199,9 @@ def main() -> None:
             f" another run. The answer can still be saved: --collect {page}"
         )
     nudge_stalled(page)
-    if len(read_answer(page)) < 200:
+    # The follow-up asks for the critique of mockups, so a text-only question
+    # (a second opinion with no screenshots) never gets it.
+    if images and len(read_answer(page)) < 200:
         send_and_wait(page, FOLLOW_UP)
     collect(run_dir, page)
 
@@ -290,7 +294,10 @@ def read_answer(page: str) -> str:
     # An image-only reply has no "ChatGPT dijo:" turn; the last turn is then
     # the user's own prompt, which was saved as the critique on 2026-11-28.
     answer = turn.split("ChatGPT dijo:", 1)[1].strip() if "ChatGPT dijo:" in turn else ""
-    if len(answer) >= 200:
+    # Any answer in the last turn is the reply; a short one (a second opinion
+    # in two lines) fell through to the page text below and came back with the
+    # composer's suggestions and the model menu appended (2026-12-20).
+    if answer:
         return answer
     # The answer turn can lack the turn-key attribute (seen 2026-10-15); the
     # page text after the last "ChatGPT dijo:" still holds it, but only when
@@ -309,8 +316,8 @@ def collect(run_dir: Path, page: str) -> None:
     answer = read_answer(page)
     if len(answer) < 200:
         print(
-            "warning: reply has no written critique even after the follow-up;"
-            " send one with --followup",
+            "warning: the reply is under 200 characters; if a critique was"
+            " expected, ask for it with --followup",
             file=sys.stderr,
         )
     (run_dir / "critique.md").write_text(answer + "\n")
