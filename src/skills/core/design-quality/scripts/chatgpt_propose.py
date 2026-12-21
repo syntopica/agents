@@ -89,6 +89,15 @@ FAILED_CHIP = (
 )
 
 
+# A new chat starts on the account's "Predeterminado" entry, which was 6.2 Sol
+# on 2026-12-21 while GPT-6.3 Astra sat unused in the picker. The model to pick
+# is the `chatgpt_web_model` line of the model-refresh registry.
+REGISTRY = Path(__file__).resolve().parents[2] / "model-refresh/references/current-models.md"
+PICKER = 'button[aria-label="Seleccionar modelo de ChatGPT"]'
+# The picker opens on pointer events, not on a bare click().
+PRESS = '["pointerdown","mousedown","pointerup","mouseup","click"].forEach(t => e.dispatchEvent(new PointerEvent(t, {bubbles: true})))'
+
+
 def orca(*args: str) -> dict:
     out = subprocess.run(
         ["orca", *args, "--json"], capture_output=True, text=True, timeout=120
@@ -111,6 +120,32 @@ def wait_for(page: str, expression: str, what: str, limit_s: int) -> None:
         if time.time() > deadline:
             raise TimeoutError(f"timed out waiting for {what}")
         time.sleep(POLL_S)
+
+
+def select_model(page: str) -> None:
+    """Pick the registry's ChatGPT web model in a new chat, and fail loudly when it is not offered."""
+    model = next(
+        line.split(":", 1)[1].strip()
+        for line in REGISTRY.read_text().splitlines()
+        if line.startswith("chatgpt_web_model:")
+    )
+    wait_for(page, f"String(!!document.querySelector({json.dumps(PICKER)}))", "the model picker", 60)
+    js(page, f"(() => {{ const e = document.querySelector({json.dumps(PICKER)}); {PRESS}; return 'ok' }})()")
+    radios = "[...document.querySelectorAll('[role=menuitemradio]')]"
+    wait_for(page, f"String({radios}.length > 0)", "the model menu", 30)
+    found = js(
+        page,
+        f"(() => {{ const e = {radios}.find(r => r.innerText.trim() === {json.dumps(model)});"
+        f" if (!e) return JSON.stringify({radios}.map(r => r.innerText.trim())); {PRESS}; return 'ok' }})()",
+    )
+    if found != "ok":
+        raise RuntimeError(f"ChatGPT offers no {model!r} (menu: {found}); update chatgpt_web_model with model-refresh")
+    time.sleep(1)
+    orca("exec", "--page", page, "--command", "press Escape")
+    label = js(page, f"document.querySelector({json.dumps(PICKER)}).innerText")
+    if not label.startswith(model.removeprefix("GPT-")):
+        raise RuntimeError(f"the picker shows {label!r} after choosing {model!r}; nothing was sent")
+    print(json.dumps({"model": label}), flush=True)
 
 
 def main() -> None:
@@ -161,6 +196,7 @@ def main() -> None:
     wait_for(
         page, 'String(!!document.querySelector(".ProseMirror"))', "the composer", 60
     )
+    select_model(page)
 
     # One file per upload: a multi-file upload attaches only the first. Count the
     # chips rather than match names, since ChatGPT renames a repeat "name(1).png".
