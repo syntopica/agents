@@ -6,10 +6,12 @@ import test from 'node:test'
 import { findCodexHookRegistrationIssues } from './findCodexHookRegistrationIssues'
 import { findStaleLinkedHooks } from './findStaleLinkedHooks'
 import { findUnreachableHooks } from './findUnreachableHooks'
+import { findUnwrappedRtkHooks } from './findUnwrappedRtkHooks'
 import { inspectInstalledCodexHooks } from './inspectInstalledCodexHooks'
 import { isCodexHooksSnapshot } from './isCodexHooksSnapshot'
 import { readCodexHooksSnapshot } from './readCodexHooksSnapshot'
 import type { CodexHooksSnapshot } from './types/CodexHooksSnapshot'
+import { writeRtkSettings } from './writeRtkSettings'
 
 void test('native hook transport kills children that ignore SIGTERM on success and timeout', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'hooks-stubborn-'))
@@ -289,4 +291,40 @@ void test('the linked copy matches source', () => {
     `~/.agents/hooks has drifted from src/hooks: ${stale.join(', ')}. ` +
       `Run: pnpm run build && pnpm run hooks:link`,
   )
+})
+
+void test('rtk PreToolUse hook without the auto-mode wrapper fails the doctor', async () => {
+  const file = await writeRtkSettings('rtk hook claude')
+  try {
+    const issues = findUnwrappedRtkHooks(file)
+    assert.equal(issues.length, 1)
+    assert.match(issues[0] ?? '', /rtk-rewrite-outside-auto\.sh/)
+  } finally {
+    await rm(path.dirname(file), { recursive: true, force: true })
+  }
+})
+
+void test('rtk PreToolUse hook behind the wrapper passes the doctor', async () => {
+  const file = await writeRtkSettings(
+    'bash /home/me/.agents/hooks/rtk-rewrite-outside-auto.sh rtk hook claude',
+  )
+  try {
+    assert.deepEqual(findUnwrappedRtkHooks(file), [])
+  } finally {
+    await rm(path.dirname(file), { recursive: true, force: true })
+  }
+})
+
+void test('settings without rtk pass the rtk wrapper check', async () => {
+  const file = await writeRtkSettings('bash /home/me/.agents/hooks/other.sh')
+  try {
+    assert.deepEqual(findUnwrappedRtkHooks(file), [])
+  } finally {
+    await rm(path.dirname(file), { recursive: true, force: true })
+  }
+})
+
+void test('the live settings run rtk only through the auto-mode wrapper', () => {
+  const live = path.join(process.env['HOME'] ?? '', '.claude/settings.json')
+  assert.deepEqual(findUnwrappedRtkHooks(live), [])
 })
