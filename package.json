@@ -89,7 +89,8 @@
     "secrets:check": "gitleaks detect --no-banner --redact",
     "audit:check": "baseline-audit --level moderate",
     "check:quality": "pnpm knip && pnpm deps:graph && pnpm type-coverage",
-    "check:security": "pnpm secrets:check && pnpm audit:check"
+    "check:security": "pnpm secrets:check && pnpm audit:check",
+    "ship": "pnpm dlx @syntopica/codeality ship"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
