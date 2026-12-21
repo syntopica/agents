@@ -22,13 +22,10 @@ codex_effort: medium
 codex_plan_effort: high
 codex_known: gpt-6.3-astra gpt-6.2-astra gpt-6.2-sol gpt-reserve gpt-6.1-terra gpt-6.1-sol gpt-6-astra gpt-6-sol gpt-6-luna gpt-5.6-sol gpt-5.6-terra gpt-5.6-luna codex-auto-review
 openai_latest_page_model: GPT-6.3
-chatgpt_web_model: GPT-6.3 Astra
 ```
 
-`chatgpt_web_model` is the label of the ChatGPT web model picker entry that
-`design-quality`'s `chatgpt_propose.py` selects in every new chat. The account's
-"Predeterminado" entry was GPT-6.2 Sol on 2026-12-21, so an unselected chat ran
-the older model.
+ChatGPT web needs no entry: `design-quality`'s `chatgpt_propose.py` picks the
+highest `GPT-<version>` the model picker offers in every new chat.
 
 `claude_known` is every model ID on the Anthropic models overview page;
 `codex_known` is every slug `codex debug models` lists. A new entry on either

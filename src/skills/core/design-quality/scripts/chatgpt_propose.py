@@ -90,12 +90,23 @@ FAILED_CHIP = (
 
 
 # A new chat starts on the account's "Predeterminado" entry, which was 6.2 Sol
-# on 2026-12-21 while GPT-6.3 Astra sat unused in the picker. The model to pick
-# is the `chatgpt_web_model` line of the model-refresh registry.
-REGISTRY = Path(__file__).resolve().parents[2] / "model-refresh/references/current-models.md"
+# on 2026-12-21 while GPT-6.3 Astra sat unused in the picker, and "El más
+# reciente" is a 6.2 alias too. So every run picks the highest "GPT-<version>"
+# entry the menu offers, the first listed on a tie: a new version is used the
+# day it appears, with no name to update.
 PICKER = 'button[aria-label="Seleccionar modelo de ChatGPT"]'
 # The picker opens on pointer events, not on a bare click().
 PRESS = '["pointerdown","mousedown","pointerup","mouseup","click"].forEach(t => e.dispatchEvent(new PointerEvent(t, {bubbles: true})))'
+# Returns the chosen entry's text after pressing it, or the menu texts when none
+# parses. Strictly greater keeps the first listed entry of a version.
+NEWEST = (
+    "let e = null, best = [-1, -1];"
+    " for (const r of RADIOS) { const m = r.innerText.trim().match(/^GPT-(\\d+)(?:\\.(\\d+))?\\b/);"
+    " if (!m) continue; const v = [+m[1], +(m[2] || 0)];"
+    " if (v[0] > best[0] || (v[0] === best[0] && v[1] > best[1])) { e = r; best = v } }"
+    " if (!e) return JSON.stringify(RADIOS.map(r => r.innerText.trim()));"
+    f" {PRESS}; return e.innerText.trim()"
+)
 
 
 def orca(*args: str) -> dict:
@@ -123,23 +134,14 @@ def wait_for(page: str, expression: str, what: str, limit_s: int) -> None:
 
 
 def select_model(page: str) -> None:
-    """Pick the registry's ChatGPT web model in a new chat, and fail loudly when it is not offered."""
-    model = next(
-        line.split(":", 1)[1].strip()
-        for line in REGISTRY.read_text().splitlines()
-        if line.startswith("chatgpt_web_model:")
-    )
+    """Pick the newest GPT model the ChatGPT picker offers, and fail loudly when none parses."""
     wait_for(page, f"String(!!document.querySelector({json.dumps(PICKER)}))", "the model picker", 60)
     js(page, f"(() => {{ const e = document.querySelector({json.dumps(PICKER)}); {PRESS}; return 'ok' }})()")
     radios = "[...document.querySelectorAll('[role=menuitemradio]')]"
     wait_for(page, f"String({radios}.length > 0)", "the model menu", 30)
-    found = js(
-        page,
-        f"(() => {{ const e = {radios}.find(r => r.innerText.trim() === {json.dumps(model)});"
-        f" if (!e) return JSON.stringify({radios}.map(r => r.innerText.trim())); {PRESS}; return 'ok' }})()",
-    )
-    if found != "ok":
-        raise RuntimeError(f"ChatGPT offers no {model!r} (menu: {found}); update chatgpt_web_model with model-refresh")
+    model = js(page, f"(() => {{ {NEWEST.replace('RADIOS', radios)} }})()")
+    if not model.startswith("GPT-"):
+        raise RuntimeError(f"no GPT-<version> entry in the ChatGPT model menu: {model}")
     time.sleep(1)
     orca("exec", "--page", page, "--command", "press Escape")
     label = js(page, f"document.querySelector({json.dumps(PICKER)}).innerText")
