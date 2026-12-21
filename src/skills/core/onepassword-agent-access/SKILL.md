@@ -3,11 +3,11 @@ name: onepassword-agent-access
 description:
   Diagnoses 1Password access from agents - headless reads, Touch ID prompts,
   timeouts, missing tokens. Trigger when a task needs a secret from 1Password,
-  when an `op` call fails with `authorization timeout` or `account is not signed
-  in`, when an item must be created or moved, and before installing or rotating
-  a service account token on a machine. Do not use for browser autofill on a
-  login page (that is browser-session-safety) or for storing secrets in a
-  repository.
+  when an `op` call fails with `authorization timeout`, `account is not signed
+  in` or `Too many requests`, when an item must be created or moved, and before
+  installing or rotating a service account token on a machine. Do not use for
+  browser autofill on a login page (that is browser-session-safety) or for
+  storing secrets in a repository.
 allowed-tools: Read, Grep, Glob, Bash
 ---
 
@@ -63,6 +63,18 @@ combined, and some commands spend more than one request. One
 `op item list --vault X --format json` filtered locally beats a loop of
 `item get`. `op service-account ratelimit` shows what is left. Source:
 <https://www.1password.dev/service-accounts/rate-limits/>.
+
+**When the budget runs out, switch to the desktop path and ask for the
+fingerprint.** `Too many requests. Your client has been rate-limited.` with
+`op service-account ratelimit` showing the account row at 0 remaining means no
+headless read will work until the reset, often many hours away. Do not stall or
+hand the task back (owner rule, 2026-12-21: a Touch ID prompt is preferred to
+being blocked). Tell the owner in one line that a Touch ID prompt is coming and
+what it unlocks, then repeat the call through the desktop app with the wrapper's
+force variable (see the access map), for example
+`OP_USE_DESKTOP=1 op read 'op://Vault/Item/field'`. Batch every value the task
+still needs into as few calls as possible: each new agent shell asks again. If
+nobody answers within the timeout, report the block and the reset time.
 
 ## Keep the value out of the transcript
 
