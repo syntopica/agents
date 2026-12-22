@@ -38,10 +38,15 @@ measured, say so and leave it alone.
 3. Write tasks the instruction is supposed to govern -- three at the very least,
    more when the effect is small. Include the traps the repository has actually
    hit, not toy problems.
-4. Run each arm over each task with `codex exec --sandbox read-only`, an
-   `--output-schema` returning `{files:[{path,content}]}`, and `-C` pointed at a
-   REAL project of that language. An arm told to read configuration needs a
-   project to read.
+4. Run each arm over each task with `claude -p` on the model that will follow
+   the instruction, in a fresh fixture per run: `--setting-sources project`,
+   `--strict-mcp-config`, `--output-format stream-json`, and the arm's text as
+   the fixture's `CLAUDE.md`, hook, skill or `--append-system-prompt`, whichever
+   way it ships.
+   `~/p/docs/experiments/2026-12-22-opus-5-6-instructions/run_cell.py` is a
+   working runner. An arm told to read configuration needs a REAL project of
+   that language to read. Use `codex exec` only to measure an instruction Codex
+   will follow, and only with the owner's yes for that number of runs.
 5. Score by running the project's own checker on the produced files. Confirm the
    scoring works before believing it, per the positive control below.
 6. Re-measure the text as it will actually ship, not the laboratory variant.
@@ -72,23 +77,39 @@ noise.
 **A bench with generated code cannot live inside the repository it judges.** A
 copy left under the tree failed `check:ci` with 40 parse errors.
 
-**A script does not inherit the shell's `codex` function.** Here `codex` is a
-zsh function that runs `env -u OPENAI_API_KEY`; a bash runner calls the binary
-with the key still exported. Write `env -u OPENAI_API_KEY codex ...` in every
-runner, so no bench run can bill an API key.
+**Contain the runs, and check the containment.** An agent in a fixture still
+reaches the real machine. Wrap it in `sandbox-exec` with writes denied to the
+real checkouts, and replace tools with outside effects (`gh`, `trash`, `codex`)
+by logging shims. Claude Code restores a shell snapshot that overrides `PATH`
+and `ZDOTDIR`, so prepend the shims through `CLAUDE_ENV_FILE` and confirm the
+shim log records a call. Deny reads of the real checkout too, and give each arm
+its own fixture directory: on 2026-12-22 a memory-index bench kept one arm's
+index file in every arm's directory, and the other arm read it in 29 of 57 runs.
+A shim answers plausibly: one that returned an error for `gh issue view` changed
+the task in every arm.
 
-**Isolate skills with a throwaway home, and check what it pulled in.** Codex
-reads skills from `$HOME/.agents` and `$CODEX_HOME`, so set both to an empty
-directory holding only `auth.json` and the model keys of `config.toml`. Codex
-still downloads remote plugins into that home (superpowers among them), so grep
-the logs for each arm's skill reads before trusting the isolation. A rule that
-defers to a skill must also be measured with that skill installed, as it ships:
-on 2026-11-12 a shortened rule lost without its skill and tied with it.
+**Prove the instruction loads, with a codeword.** Add a line with a codeword to
+the arm's text, ask for it without tools, and require it in the reply. On
+2026-12-22 more than 100 runs compared two `CLAUDE.md` texts that were never
+loaded: Claude Code 2.1.356 skips `CLAUDE.md` in a directory under
+`/private/tmp`. Fixtures go under `$HOME`. Input tokens per turn equal to the
+empty arm are the same warning.
 
-**`codex exec` needs `< /dev/null`.** A heredoc earlier in the same shell call
-consumes stdin and codex waits on it until the timeout, logging only "Reading
-additional input from stdin...". Outside a git repository it also needs
-`--skip-git-repo-check`.
+**Zero in every arm is a broken task until a trace says otherwise.** On
+2026-12-22 three of eleven tasks scored 0 everywhere because `printf "..."` had
+executed the backticks in the fixture text, or a shim had answered nothing. Read
+one failing run per arm before counting it.
+
+**A rule that defers to a skill is measured with that skill installed**, as it
+ships: on 2026-11-12 a shortened rule lost without its skill and tied with it.
+Grep the logs for each arm's skill reads before trusting the isolation.
+
+**When Codex is the target**, a script does not inherit the zsh `codex` function
+that drops the API key: write `env -u OPENAI_API_KEY codex ...` so no run bills
+it. Set `$HOME` and `$CODEX_HOME` to an empty directory holding only `auth.json`
+and the model keys of `config.toml`; Codex still downloads remote plugins there.
+Give it `< /dev/null`, or it waits on stdin until the timeout, and
+`--skip-git-repo-check` outside a repository.
 
 **A rewritten prompt is not yet behaviour.** When the instruction guides an
 agent that writes prompts for other models, also run each rewritten prompt on
@@ -98,11 +119,11 @@ ceiling, not a tie. On 2026-12-20 every verification and finishing fixture hit
 that ceiling; only the "never" fixture separated (unrevised 0/6). Read the
 traces before trusting a trace metric: agents write a file and run the tests in
 one shell call, which an "edit before test" index comparison scored as untested.
-Agents run without a sandbox write outside their working directory.
 
 ## The adversarial pass is not optional
 
-Hand the bench and the claims to a fresh `codex exec --sandbox read-only` and
+Hand the bench and the claims to a fresh read-only session that has not seen
+your conclusions argued (a Claude subagent; Codex only with the owner's yes) and
 ask it to show they are wrong, not to review them. Name the confounds to hunt:
 what differed between arms besides the instruction, whether the scoring was
 valid, what the sample size actually supports, whether retried or timed-out runs

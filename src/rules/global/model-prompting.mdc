@@ -121,7 +121,11 @@ confirmation on risky or destructive actions.
 ## Counter-instructions carried from Opus 5
 
 Anthropic's Opus 5.5 page keeps the Opus 5 patterns as the starting point and
-asks you to re-test them. Use them where the behaviour shows up:
+asks you to re-test them; the Opus 5.6 page keeps the 5.5 prompts and asks you
+to change only where a behaviour shows. Use them where the behaviour shows up.
+Removing "Long answers" was tried on 2026-12-22 with Opus 5.6 as the reviser
+(4 prompts x 3 runs, each run on its target model) and not adopted: the current
+text already scored 12/12, so the fixtures could show no gain.
 
 - **Long answers:** "Keep responses focused, brief, and concise. Keep
   disclaimers and caveats short, and spend most of the response on the main
@@ -152,10 +156,10 @@ asks you to re-test them. Use them where the behaviour shows up:
 
 ## Harness notes
 
-- **Thinking stays on.** Opus 5.5 and Sonnet 5.5 reject `thinking: disabled`;
-  lower effort instead. Read responses by block type: progress updates arrive
-  as `thinking` blocks, empty unless `display` is `"updates"` or
-  `"summarized"`.
+- **Thinking stays on.** Opus 5.5 and 5.6 and Sonnet 5.5 and 5.6 reject
+  `thinking: disabled`; lower effort instead. Read responses by block type:
+  progress updates arrive as `thinking` blocks, empty unless `display` is
+  `"updates"` or `"summarized"`.
 - **Long turns.** At `high` and above, Fable 5.2 and Opus 5.5 turns run for
   minutes. Stream, size timeouts, and leave `max_tokens` room for thinking.
 - **Append-only history.** Preserved thinking rejects edited earlier turns.

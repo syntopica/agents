@@ -46,8 +46,8 @@ list is what tells the daily round that a model shipped.
 
 Prices per million tokens, input/output. All four: 1M context, 128K output,
 adaptive thinking only (`budget_tokens` returns 400), forced `tool_choice`
-`any`/`tool` returns 400 on Opus 5.5, Sonnet 5.5 and Fable 5.2 (read 2026-12-20;
-not re-read for the 5.6 models).
+`any`/`tool` returns 400 on Opus 5.5 and 5.6, Sonnet 5.5 and 5.6, and Fable 5.2
+(5.6 migration guides read 2026-12-22).
 
 ### Claude Opus 5.6 (`claude-opus-5-6`) - Claude Code default
 
