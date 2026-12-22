@@ -16,11 +16,14 @@ Measured 2026-10-15 against chatgpt.com with the Spanish UI: the composer is
 and the answer text follows "ChatGPT dijo:" in the last turn.
 """
 
+import atexit
 import base64
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -121,6 +124,18 @@ def orca(*args: str) -> dict:
     return data["result"]
 
 
+def upload(page: str, path: str) -> None:
+    """Attach one file. Orca cuts the command at spaces, quoted or not, so such a path goes through a link."""
+    if any(c.isspace() for c in path):
+        # The page reads the file after the command returns, so the link lives until exit.
+        link_dir = tempfile.mkdtemp(dir="/tmp")
+        atexit.register(shutil.rmtree, link_dir)
+        link = Path(link_dir) / "_".join(Path(path).name.split())
+        link.symlink_to(path)
+        path = str(link)
+    orca("exec", "--page", page, "--command", f"upload {FILE_INPUT} {path}")
+
+
 def js(page: str, expression: str) -> str:
     return orca("eval", "--page", page, "--expression", expression)["result"]
 
@@ -163,7 +178,7 @@ def main() -> None:
         # same chat): upload each one, then send the message.
         page, message = sys.argv[3], Path(sys.argv[4]).read_text()
         for n, shot in enumerate([str(Path(p).resolve()) for p in sys.argv[5:]], start=1):
-            orca("exec", "--page", page, "--command", f"upload {FILE_INPUT} {shot}")
+            upload(page, shot)
             wait_for(
                 page,
                 f'String(document.querySelectorAll("button[aria-label^=Quitar]").length >= {n})',
@@ -203,7 +218,7 @@ def main() -> None:
     # One file per upload: a multi-file upload attaches only the first. Count the
     # chips rather than match names, since ChatGPT renames a repeat "name(1).png".
     for n, shot in enumerate(shots, start=1):
-        orca("exec", "--page", page, "--command", f"upload {FILE_INPUT} {shot}")
+        upload(page, shot)
         wait_for(
             page,
             f'String(document.querySelectorAll("button[aria-label^=Quitar]").length >= {n})',
@@ -218,8 +233,8 @@ def main() -> None:
         failed = js(page, FAILED_CHIP)
         if failed == "none":
             break
-        shot = next(s for s in shots if Path(s).stem in failed)
-        orca("exec", "--page", page, "--command", f"upload {FILE_INPUT} {shot}")
+        shot = next(s for s in shots if "_".join(Path(s).stem.split()) in failed)
+        upload(page, shot)
     else:
         raise RuntimeError("an attachment kept failing to upload")
 
