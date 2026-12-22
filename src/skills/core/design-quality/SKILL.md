@@ -181,6 +181,21 @@ the repository as extra context.
    aplícalo" goes to redesign with the chosen mockup as the target and
    `critique.md` as scope.
 
+## Asking ChatGPT web
+
+ChatGPT web also answers questions that are not about design: a second opinion
+on a plan, a memo or a legal or fiscal argument that needs no repository access.
+Write the question to `<run-dir>/prompt.md` and run:
+
+```bash
+CHATGPT_ORCA_PROFILE=5b919a56-184e-4572-9d6b-dfa28b8c74f5 python3 -I ~/p/rocket-agents-library/skills/core/design-quality/scripts/chatgpt_propose.py <run-dir> [attachments...]
+```
+
+That id is Orca's `pxpotion` profile, which holds the ChatGPT login. Read the
+answer from `<run-dir>/critique.md` and any images from
+`<run-dir>/mockup-<n>.png`. `references/propose.md` covers timeouts, follow-ups
+and a profile that is logged out.
+
 ## 5. redesign mode
 
 1. Copy `.codeality-ui/screens/` to `.codeality-ui/before/` and keep the finding
