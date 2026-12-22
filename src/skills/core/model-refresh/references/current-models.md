@@ -13,10 +13,10 @@ Edit these lines by hand; the daily step reads them with `sed`. Lists are
 space-separated.
 
 ```text
-verified: 2026-12-20
-claude_code_model: claude-opus-5-5
-claude_family: claude-opus-5-5 claude-fable-5-2 claude-sonnet-5-5 claude-haiku-5-5
-claude_known: claude-fable-5 claude-fable-5-1 claude-fable-5-2 claude-haiku-3 claude-haiku-3-5 claude-haiku-4-5 claude-haiku-5-5 claude-mythos-5 claude-mythos-5-1 claude-mythos-5-2 claude-opus-3 claude-opus-4 claude-opus-4-1 claude-opus-4-5 claude-opus-4-6 claude-opus-4-7 claude-opus-4-8 claude-opus-5 claude-opus-5-5 claude-sonnet-3-5 claude-sonnet-3-7 claude-sonnet-4 claude-sonnet-4-5 claude-sonnet-4-6 claude-sonnet-5 claude-sonnet-5-5
+verified: 2026-12-22
+claude_code_model: claude-opus-5-6
+claude_family: claude-opus-5-6 claude-fable-5-2 claude-sonnet-5-6 claude-haiku-5-5
+claude_known: claude-fable-5 claude-fable-5-1 claude-fable-5-2 claude-haiku-3 claude-haiku-3-5 claude-haiku-4-5 claude-haiku-5-5 claude-mythos-5 claude-mythos-5-1 claude-mythos-5-2 claude-opus-3 claude-opus-4 claude-opus-4-1 claude-opus-4-5 claude-opus-4-6 claude-opus-4-7 claude-opus-4-8 claude-opus-5 claude-opus-5-5 claude-opus-5-6 claude-sonnet-3-5 claude-sonnet-3-7 claude-sonnet-4 claude-sonnet-4-5 claude-sonnet-4-6 claude-sonnet-5 claude-sonnet-5-5 claude-sonnet-5-6
 codex_model: gpt-6.3-astra
 codex_effort: medium
 codex_plan_effort: high
@@ -46,20 +46,30 @@ list is what tells the daily round that a model shipped.
 
 Prices per million tokens, input/output. All four: 1M context, 128K output,
 adaptive thinking only (`budget_tokens` returns 400), forced `tool_choice`
-`any`/`tool` returns 400 on Opus 5.5, Sonnet 5.5 and Fable 5.2.
+`any`/`tool` returns 400 on Opus 5.5, Sonnet 5.5 and Fable 5.2 (read 2026-12-20;
+not re-read for the 5.6 models).
 
-### Claude Opus 5.5 (`claude-opus-5-5`) - Claude Code default
+### Claude Opus 5.6 (`claude-opus-5-6`) - Claude Code default
 
-- $4/$20. Effort default `medium` in the API and Claude Code; `low` is close on
-  coding; `xhigh`/`max` only with a measured gain. Thinks more per level than
-  Opus 5. Thinking cannot be disabled.
-- Opus 5 prompts work as a starting point; re-test the Opus 5
-  counter-instructions (conciseness, scope, narration) instead of carrying them.
-- Unattended runs stop after a progress report: use the four-stops paragraph
-  from the page, only where nobody is in the loop.
-- Frontend: name the specific patterns to avoid, then extend the list.
+- $4/$20. Effort default `medium`. Thinking is always on. Needs 30-day data
+  retention.
+- Keep Opus 5.5 prompts and change only where a behaviour shows. The page's
+  prompts are for apps that call the API: Claude Code already builds its own, so
+  do not paste them into `CLAUDE.md` or a rule.
+- Writes more concisely than 5.5. The page says to remove style rules that drop
+  grammar for brevity. Measured 2026-12-22 on one such rule (Caveman 4.1.0, 18
+  blind rankings), that did not hold: it read easiest in 10 of 18 with no wrong
+  answers, against 3 for no rule and 5 for "be concise", which had 5 wrong or
+  incomplete answers. It saved no output tokens. Measure before removing one:
+  `~/p/docs/experiments/2026-12-22-caveman-opus-5-6/`.
+- It can exceed a word limit: ask for about 70% of the real one.
+- May check in too often, call tools before giving a plan, over-read in
+  non-coding research, and miscalculate number-only answers at `low`/`medium`.
+  Visuals are simple unless the prompt asks for more.
+- API agents: stream with `max_tokens` 128,000 for agentic coding; compaction
+  `max_tokens` at least 16,000, or 64,000 at `xhigh`/`max`.
 - Page:
-  https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5
+  https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6
 
 ### Claude Fable 5.2 (`claude-fable-5-2`)
 
@@ -74,17 +84,18 @@ adaptive thinking only (`budget_tokens` returns 400), forced `tool_choice`
 - Page:
   https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2
 
-### Claude Sonnet 5.5 (`claude-sonnet-5-5`)
+### Claude Sonnet 5.6 (`claude-sonnet-5-6`)
 
-- $2/$10. Effort default `high` in the API, `medium` in Claude Code; levels
-  recalibrated from Sonnet 5. Agentic coding: `medium` for well-specified,
-  `high` for harder. Thinking off only via `between_tools`.
-- At `low`: may report code done without a check (add the real-check paragraph).
-  At `low`/`medium`: checks in early (keep-working paragraph). At `xhigh`/`max`:
-  self-started review rounds and reviewer subagents (stop-and-report paragraph).
-  Remove tool-discouraging lines.
+- $2/$10. Effort default `medium` (5.5 was `high` in the API); `low` often beats
+  5.5. Adaptive thinking is the only mode. About 10% dearer per task than 5.5 at
+  the default effort in Claude Code.
+- Stops to ask too often, makes unrequested changes, searches too long, and
+  leaves details out of final reports.
+- Long runs: may repeat actions after an interruption unless progress is saved
+  to memory, lose file paths in compaction, and call tools that were removed.
+- Follows formatting rules very closely, but drops them when a user argues.
 - Page:
-  https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5
+  https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6
 
 ### Claude Haiku 5.5 (`claude-haiku-5-5`)
 
