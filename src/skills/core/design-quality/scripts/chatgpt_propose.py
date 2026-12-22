@@ -65,6 +65,19 @@ IMAGE_SRCS = (
     '.filter(i => i.naturalWidth > 300 && i.src.startsWith("blob:")'
     f' && !{IS_ATTACHMENT}(i)).map(i => i.src))])'
 )
+# Images delivered as file cards ("Vexa-Halcon.png") instead of inline ones: only
+# the preview panel holds the pixels, as a data URL (2026-12-22, when the run
+# reported one mockup, a blank background, and the three real ones were cards).
+CARD_LABEL = "Abrir vista previa de "
+CARD_NAMES = (
+    'JSON.stringify([...new Set([...([...document.querySelectorAll('
+    '"[data-content-search-turn-key]")].at(-1)?.querySelectorAll('
+    f"'button[aria-label^=\"{CARD_LABEL}\"]') ?? [])]"
+    f'.map(b => b.getAttribute("aria-label").slice({len(CARD_LABEL)}))'
+    '.filter(n => /\\.(png|jpe?g|webp)$/i.test(n)))])'
+)
+CARD_IMAGE = '[...document.images].find(i => i.alt === "Vista previa de imagen" && i.src.startsWith("data:"))'
+CARD_CLOSE = 'document.querySelector(\'button[aria-label="Cerrar visualizador"]\')'
 SENT_ATTACHMENTS = f'String([...document.querySelectorAll("img")].filter({IS_ATTACHMENT}).length)'
 # Sent automatically when the first reply is image-only (two of three on
 # 2026-10-15), so the critique arrives without a manual --followup.
@@ -364,7 +377,41 @@ def read_answer(page: str) -> str:
     )
 
 
+def settle(page: str) -> None:
+    """Wait until the chat stops growing: a tab left idle renders its turns again
+    one by one, and on 2026-12-22 a collect read the first answer as the last."""
+    size, same = "", 0
+    deadline = time.time() + 60
+    while same < 2 and time.time() < deadline:
+        time.sleep(POLL_S)
+        now = js(page, "String(document.body.innerText.length)")
+        size, same = now, same + 1 if now == size else 0
+
+
+def collect_cards(run_dir: Path, page: str) -> list[str]:
+    """Save every image the last reply delivered as a file card, by its name."""
+    saved = []
+    for name in json.loads(js(page, CARD_NAMES)):
+        # The panel keeps the previous image until it is closed.
+        js(page, f'{CARD_CLOSE}?.click(); "ok"')
+        wait_for(page, f"String(!({CARD_IMAGE}))", "the preview to close", 30)
+        label = json.dumps(CARD_LABEL + name)
+        js(
+            page,
+            '[...document.querySelectorAll("button")]'
+            f'.findLast(b => b.getAttribute("aria-label") === {label}).click(); "ok"',
+        )
+        wait_for(page, f"String(!!({CARD_IMAGE}))", f"the preview of {name}", 60)
+        data_url = js(page, f"({CARD_IMAGE}).src")
+        target = run_dir / Path(name).name
+        target.write_bytes(base64.b64decode(data_url.split(",", 1)[1]))
+        saved.append(target.name)
+    js(page, f'{CARD_CLOSE}?.click(); "ok"')
+    return saved
+
+
 def collect(run_dir: Path, page: str) -> None:
+    settle(page)
     url = js(page, "location.href")
     answer = read_answer(page)
     if len(answer) < 200:
@@ -401,7 +448,13 @@ def collect(run_dir: Path, page: str) -> None:
 
     print(
         json.dumps(
-            {"chat": url, "critique_chars": len(answer), "mockups": count, "page": page}
+            {
+                "chat": url,
+                "critique_chars": len(answer),
+                "mockups": count,
+                "files": collect_cards(run_dir, page),
+                "page": page,
+            }
         )
     )
 

@@ -199,10 +199,12 @@ prompt. A critique that names another project means this has regressed.
 
 It opens a new chat, attaches each screenshot, sends the prompt, waits for the
 answer, and writes `critique.md` (the answer text), `mockup-<n>.png` (every
-image ChatGPT generated) and `chat-url.txt`. The tab stays open: corrections go
-as a follow-up message in that chat, which keeps its context, rather than a new
-run: `chatgpt_propose.py <run-dir> --followup <page-id> <message.md>` sends it,
-waits and rewrites `critique.md` with that reply alone (copy it aside first: on
+image ChatGPT generated inline), any image it delivered as a file card under its
+own name (listed in `files` in the output) and `chat-url.txt`. The tab stays
+open: corrections go as a follow-up message in that chat, which keeps its
+context, rather than a new run:
+`chatgpt_propose.py <run-dir> --followup <page-id> <message.md>` sends it, waits
+and rewrites `critique.md` with that reply alone (copy it aside first: on
 2026-10-16 a follow-up asking for one missing mockup replaced a 25K critique
 with one word) and the mockups; `--collect <page-id>` only re-reads an answered
 chat (the page id is in `page-id.txt` in the run directory, written as soon as
