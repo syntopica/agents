@@ -84,10 +84,22 @@ large 1200-1599, extra-large 1600 and up. Answer five questions at each one:
   when the content is visually lighter or heavier. Correct with a value on the
   scale.
 
+## What codeality-ui measures of this (0.12.0)
+
+- `icon-text-gap`: a control's leading icon more than 16px from its label.
+- `see-through-layer`: page text showing through a pinned bar without blur.
+- `text-clipped`: also a clipped box lower than one line of its text.
+- Larger text: list a viewport twice, once with `"textScale": 2`. Every rule
+  then runs on the enlarged page, and `text-scale-ignored` reports a page that
+  does not respond. It found the most defects of the four.
+
+Panes, density, hierarchy and which control exists at which width stay a review
+by eye.
+
 ## Seen in use
 
 Vexa, 2026-12-23. The first three came from reading screenshots, not from a
-measurement (`text-clipped` looks at horizontal overflow only):
+measurement. `codeality-ui` 0.12.0 added a rule for the first and the third:
 
 - A card in an overflowing flex column shrank to its `min-height` and cut its
   second line in half. Rows of a scrolling column need `shrink-0`.
