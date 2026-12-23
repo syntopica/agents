@@ -122,8 +122,8 @@ writing the page.
 ```bash
 pnpm --dir tools/clips clips audit               # source drift, unresolved citations, stale pages,
                                                  # contradictions, quote grounding, claim refs
-python3 tools/index/build.py --check             # the root map against the pages' own summaries
-python3 tools/graph/build.py                     # orphans, dangling links, unindexed pages
+brain index --check                               # the root map against the pages' own summaries
+brain graph                                       # orphans, dangling links, unindexed pages
 pnpm run check:ci                                # the gate: types, lint, tests, format, index, graph
 ```
 
