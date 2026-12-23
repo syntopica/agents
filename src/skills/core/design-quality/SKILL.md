@@ -91,7 +91,9 @@ Group findings by route, then by rule, errors first. One line each:
 3. Walk `references/rubric.md` section by section. For an admin, CRM or other
    operational tool, also walk `references/admin-rubric.md`: about 100 concrete
    items (tables, forms, threads, dashboards, states), each with its source and
-   whether a rule already measures it.
+   whether a rule already measures it. When a finding is about a spacing value,
+   another window width or panes, `references/layout.md` has the published
+   ranges and pane behaviour.
 4. Report in three groups, each item with route, element or area, why it matters
    to the person using the screen, and the fix in one line:
    - **Defects** - every `check` finding, quoted, plus visual breakage the rules
