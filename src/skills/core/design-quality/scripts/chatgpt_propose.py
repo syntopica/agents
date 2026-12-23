@@ -78,6 +78,7 @@ CARD_NAMES = (
 )
 CARD_IMAGE = '[...document.images].find(i => i.alt === "Vista previa de imagen" && i.src.startsWith("data:"))'
 CARD_CLOSE = 'document.querySelector(\'button[aria-label="Cerrar visualizador"]\')'
+CHAT_END = 'document.querySelector(\'button[aria-label="Ir al final"]\')'
 SENT_ATTACHMENTS = f'String([...document.querySelectorAll("img")].filter({IS_ATTACHMENT}).length)'
 # Sent automatically when the first reply is image-only (two of three on
 # 2026-10-15), so the critique arrives without a manual --followup.
@@ -396,11 +397,16 @@ def collect_cards(run_dir: Path, page: str) -> list[str]:
         js(page, f'{CARD_CLOSE}?.click(); "ok"')
         wait_for(page, f"String(!({CARD_IMAGE}))", "the preview to close", 30)
         label = json.dumps(CARD_LABEL + name)
-        js(
-            page,
+        card = (
             '[...document.querySelectorAll("button")]'
-            f'.findLast(b => b.getAttribute("aria-label") === {label}).click(); "ok"',
+            f'.findLast(b => b.getAttribute("aria-label") === {label})'
         )
+        # Closing a preview can leave the chat scrolled up, and ChatGPT unmounts
+        # turns that are off screen: the second of four cards was gone and its
+        # click failed on undefined (2026-12-23).
+        js(page, f'{CHAT_END}?.click(); "ok"')
+        wait_for(page, f"String(!!({card}))", f"the card of {name}", 30)
+        js(page, f'{card}.click(); "ok"')
         wait_for(page, f"String(!!({CARD_IMAGE}))", f"the preview of {name}", 60)
         data_url = js(page, f"({CARD_IMAGE}).src")
         target = run_dir / Path(name).name
