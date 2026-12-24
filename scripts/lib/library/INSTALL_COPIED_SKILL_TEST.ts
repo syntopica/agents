@@ -13,7 +13,7 @@ void test('antigravity takes copies, and claude keeps symlinks', () => {
   assert.equal(linkStrategyForTarget('claude'), 'symlink')
 })
 
-void test('a copied skill replaces the previous copy and spares a foreign directory', async () => {
+void test('a copied skill replaces its own copy and spares every other directory', async () => {
   const root = await mkdtemp(join(tmpdir(), 'rocket-agents-copy-'))
   try {
     const compiled = join(root, 'compiled', 'brainstorming')
@@ -27,17 +27,17 @@ void test('a copied skill replaces the previous copy and spares a foreign direct
       logicalName: 'brainstorming',
     }
 
-    const planned = await installCopiedSkill(link, linkDir, true)
+    const planned = await installCopiedSkill(link, linkDir, 'antigravity', true)
     assert.equal(planned.kind, 'created')
     assert.equal(await pathIsAbsent(join(linkDir, 'brainstorming')), true)
 
-    await mkdir(join(linkDir, 'brainstorming'), { recursive: true })
+    await installCopiedSkill(link, linkDir, 'antigravity', false)
     await writeFile(
       join(linkDir, 'brainstorming', 'SKILL.md'),
       'first revision',
     )
     assert.equal(
-      (await installCopiedSkill(link, linkDir, false)).kind,
+      (await installCopiedSkill(link, linkDir, 'antigravity', false)).kind,
       'created',
     )
     assert.equal(
@@ -45,11 +45,24 @@ void test('a copied skill replaces the previous copy and spares a foreign direct
       'second revision',
     )
 
+    // A complete skill of someone else, with a file the library copy lacks.
+    const handwritten = join(linkDir, 'handwritten')
+    await mkdir(handwritten, { recursive: true })
+    await writeFile(join(handwritten, 'SKILL.md'), 'by hand')
+    await writeFile(join(handwritten, 'notes.md'), 'mine')
     const foreign: PlannedLink = { ...link, name: 'handwritten' }
-    await mkdir(join(linkDir, 'handwritten'), { recursive: true })
-    const outcome = await installCopiedSkill(foreign, linkDir, false)
+    const outcome = await installCopiedSkill(
+      foreign,
+      linkDir,
+      'antigravity',
+      false,
+    )
     assert.equal(outcome.kind, 'foreign')
-    assert.equal(await pathIsAbsent(join(linkDir, 'handwritten')), false)
+    assert.equal(
+      await readFile(join(handwritten, 'SKILL.md'), 'utf8'),
+      'by hand',
+    )
+    assert.equal(await pathIsAbsent(join(handwritten, 'notes.md')), false)
   } finally {
     await rm(root, { recursive: true, force: true })
   }

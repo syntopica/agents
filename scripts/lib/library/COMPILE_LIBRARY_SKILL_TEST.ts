@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { compileLibrarySkill } from './compileLibrarySkill'
-import { compileLibraryTarget } from './compileLibraryTarget'
 import { resolveTargetSkillName } from './resolveTargetSkillName'
 
 void test('Claude retains native fields while Codex receives a portable view', async () => {
@@ -69,19 +68,4 @@ void test('a namespaced logical key receives a portable filesystem alias', async
     await readFile(join(compiled.outputPath, 'SKILL.md'), 'utf8'),
     /^---\nname: superpowers-systematic-debugging$/m,
   )
-})
-
-void test('a missing curated source is reported without aborting the target build', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'library-missing-'))
-
-  const result = await compileLibraryTarget(
-    join(root, 'skills'),
-    join(root, 'compiled'),
-    'codex',
-    ['core/missing'],
-  )
-
-  assert.deepEqual(result.compiled, [])
-  assert.equal(result.missing.length, 1)
-  assert.match(result.missing[0] ?? '', /core\/missing has no directory/)
 })

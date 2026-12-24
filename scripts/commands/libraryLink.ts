@@ -1,23 +1,20 @@
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { readCurationManifest } from '../lib/library/cli/readCurationManifest'
 import { resolveLibraryDir } from '../lib/library/cli/resolveLibraryDir'
 import { compileLibraryTarget } from '../lib/library/compileLibraryTarget'
 import { LIBRARY_LINK_FLAGS } from '../lib/library/constants/LIBRARY_LINK_FLAGS'
-import { deduplicatePlannedLinks } from '../lib/library/deduplicatePlannedLinks'
-import { expandPlannedLink } from '../lib/library/expandPlannedLink'
 import { findLinkCollisions } from '../lib/library/findLinkCollisions'
 import { formatLinkReport } from '../lib/library/formatters/formatLinkReport'
 import { installPlannedLinks } from '../lib/library/installPlannedLinks'
 import { isInstalledUnderAlias } from '../lib/library/isInstalledUnderAlias'
 import { isSkillTarget } from '../lib/library/isSkillTarget'
-import { linkStrategyForTarget } from '../lib/library/linkStrategyForTarget'
-import { planLinks } from '../lib/library/planLinks'
+import { planLibraryLinks } from '../lib/library/planLibraryLinks'
+import { pruneCompiledInstalls } from '../lib/library/pruneCompiledInstalls'
 import { pruneParkedLinks } from '../lib/library/pruneParkedLinks'
 import { resolveLinkDir } from '../lib/library/resolveLinkDir'
 import { selectFannedOutSkills } from '../lib/library/selectors/selectFannedOutSkills'
-import type { PlannedLink } from '../lib/library/types/PlannedLink'
-import { validateCompiledLibrary } from '../lib/library/validators/validateCompiledLibrary'
+import { toCompiledLink } from '../lib/library/toCompiledLink'
 import { assertKnownFlags } from '../lib/machine/cli/assertKnownFlags'
 import { flagValue } from '../lib/machine/cli/flagValue'
 
@@ -31,11 +28,14 @@ export const main = async () => {
   const target = flagValue(process.argv, '--target') ?? 'claude'
   const flag = flagValue(process.argv, '--library')
 
-  const libraryDir = resolveLibraryDir({
-    ...(flag === undefined ? {} : { flag }),
-    env: process.env,
-    home,
-  })
+  // Absolute: links hold paths into it.
+  const libraryDir = resolve(
+    resolveLibraryDir({
+      ...(flag === undefined ? {} : { flag }),
+      env: process.env,
+      home,
+    }),
+  )
 
   if (!isSkillTarget(target)) {
     console.error(`unsupported skill target: ${target}`)
@@ -65,78 +65,78 @@ export const main = async () => {
     return
   }
 
+  const { manifest } = parsed
   const skillsRoot = join(libraryDir, 'skills')
-  const entryKeys = selectFannedOutSkills(parsed.manifest, target)
-  const missing: string[] = []
-  let links: PlannedLink[]
-  if (target === 'claude') {
-    const installedUnderAlias = await Promise.all(
-      entryKeys.map((entryKey) =>
-        isInstalledUnderAlias(
-          parsed.manifest.entries[entryKey],
-          target,
-          linkDir,
-        ),
-      ),
-    )
-    const planned = planLinks(
-      skillsRoot,
-      entryKeys.filter((_, index) => installedUnderAlias[index] !== true),
-    )
-    links = deduplicatePlannedLinks(
-      (await Promise.all(planned.map(expandPlannedLink))).flat(),
-    )
-  } else {
-    const result = await compileLibraryTarget(
-      skillsRoot,
-      join(libraryDir, 'compiled', target, 'skills'),
-      target,
-      entryKeys,
-    )
-    const errors = await validateCompiledLibrary(result.compiled, target)
-    if (errors.length > 0) {
-      console.error(errors.join('\n'))
-      process.exitCode = 1
-      return
-    }
-    links = result.compiled.map(({ logicalName, targetName, outputPath }) => ({
-      name: targetName,
-      target: outputPath,
-      entryKey: logicalName,
-      logicalName,
-    }))
-    missing.push(...result.missing)
-  }
-  const collisions = findLinkCollisions(links)
+  const outputRoot = join(libraryDir, 'compiled', target, 'skills')
+  const fannedOut = selectFannedOutSkills(manifest, target)
+  const underAlias = await Promise.all(
+    fannedOut.map(
+      async (entryKey) =>
+        target === 'claude' &&
+        isInstalledUnderAlias(manifest.entries[entryKey], target, linkDir),
+    ),
+  )
+  const { links: planned, missing } = await planLibraryLinks(
+    manifest,
+    skillsRoot,
+    target,
+    fannedOut.filter((_, index) => underAlias[index] !== true),
+  )
+  const links =
+    target === 'claude'
+      ? planned
+      : planned.map((link) => toCompiledLink(link, outputRoot, target))
 
+  const collisions = findLinkCollisions(links)
   if (collisions.length > 0) {
     console.error(collisions.join('\n'))
     process.exitCode = 1
     return
   }
 
-  if (target === 'claude') {
-    const pruned = await pruneParkedLinks({
-      manifest: parsed.manifest,
-      skillsRoot,
-      linkDir,
-      keep: links.map((link) => link.target),
+  if (target !== 'claude') {
+    const errors = await compileLibraryTarget({
+      planned,
+      outputRoot,
+      target,
       dryRun,
     })
-    for (const name of pruned) {
-      console.error(
-        `${dryRun ? 'would remove' : 'removed'} parked link ${name}`,
-      )
+    if (errors.length > 0) {
+      console.error(errors.join('\n'))
+      process.exitCode = 1
+      return
     }
+  }
+
+  const pruned =
+    target === 'claude'
+      ? await pruneParkedLinks({
+          manifest,
+          skillsRoot,
+          linkDir,
+          keep: links.map((link) => link.target),
+          dryRun,
+        })
+      : await pruneCompiledInstalls({
+          manifest,
+          target,
+          outputRoot,
+          linkDir,
+          names: links.map((link) => link.name),
+          incomplete: missing.length > 0,
+          dryRun,
+        })
+  for (const name of pruned) {
+    console.error(`${dryRun ? 'would remove' : 'removed'} parked skill ${name}`)
   }
 
   const installed = await installPlannedLinks({
     links,
     linkDir,
+    libraryDir,
+    target,
     dryRun,
-    strategy: linkStrategyForTarget(target),
   })
-  const allMissing = [...missing, ...installed.missing]
 
   console.log(
     formatLinkReport(
@@ -145,7 +145,7 @@ export const main = async () => {
         planned: links.length + missing.length,
         linked: installed.created.length,
         created: installed.created,
-        missing: allMissing,
+        missing,
         foreign: installed.foreign,
       },
       asJson,

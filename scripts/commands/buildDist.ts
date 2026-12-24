@@ -1,6 +1,6 @@
-import { mkdir, mkdtemp, rename, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { pathExists } from '../lib/link/operations/pathExists'
+import { swapDirectory } from '../lib/fs/operations/swapDirectory'
 
 /**
  * Compiles into a staging directory and swaps it in only when every step has
@@ -15,19 +15,11 @@ export const buildDist = async (
   await mkdir(cache, { recursive: true })
   const work = await mkdtemp(join(cache, 'dist-'))
   const staging = join(work, 'dist')
-  const previous = join(work, 'previous')
 
   try {
     await mkdir(staging)
     compile(staging)
-    const replaces = await pathExists(distDir)
-    if (replaces) await rename(distDir, previous)
-    try {
-      await rename(staging, distDir)
-    } catch (error) {
-      if (replaces) await rename(previous, distDir)
-      throw error
-    }
+    await swapDirectory(staging, distDir, join(work, 'previous'))
   } finally {
     await rm(work, { recursive: true, force: true })
   }
