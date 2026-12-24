@@ -1,10 +1,11 @@
-import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { listCodexRollouts } from '../library/learning/listCodexRollouts'
 import { CODEX_DATABASES } from './constants/CODEX_DATABASES'
-import { readRolloutHeader } from './readRolloutHeader'
+import { ROLLOUT_READ_BATCH } from './constants/ROLLOUT_READ_BATCH'
+import { inspectRollout } from './inspectRollout'
 import { runSqliteIntegrityCheck } from './runSqliteIntegrityCheck'
 import type { CodexStateReport } from './types/CodexStateReport'
+import type { InspectedRollout } from './types/InspectedRollout'
 
 export const inspectCodexState = async (
   codexDir: string,
@@ -17,29 +18,21 @@ export const inspectCodexState = async (
   const rolloutPaths = (
     await listCodexRollouts(join(codexDir, 'sessions'))
   ).toSorted((left, right) => left.localeCompare(right))
-  const sessionStats = await Promise.all(rolloutPaths.map((path) => stat(path)))
-  const findings = await Promise.all(
-    rolloutPaths.map(async (path) => {
-      try {
-        return await readRolloutHeader(path)
-      } catch {
-        return {
-          path,
-          status: 'malformed' as const,
-          summary: 'session is unreadable',
-        }
-      }
-    }),
-  )
+  const rollouts: InspectedRollout[] = []
+  for (let at = 0; at < rolloutPaths.length; at += ROLLOUT_READ_BATCH) {
+    const batch = rolloutPaths.slice(at, at + ROLLOUT_READ_BATCH)
+    rollouts.push(
+      ...(await Promise.all(batch.map((path) => inspectRollout(path)))),
+    )
+  }
+  const findings = rollouts.map(({ finding }) => finding)
 
   return {
     codexDir,
     databases,
     sessionCount: rolloutPaths.length,
-    sessionBytes: sessionStats.reduce(
-      (total, current) => total + current.size,
-      0,
-    ),
+    sessionBytes: rollouts.reduce((total, { bytes }) => total + bytes, 0),
     malformedSessions: findings.filter(({ status }) => status === 'malformed'),
+    unreadSessions: findings.filter(({ status }) => status === 'unread').length,
   }
 }

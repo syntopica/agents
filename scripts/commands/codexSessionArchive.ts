@@ -1,6 +1,7 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { applySessionArchive } from '../lib/codex-state/applySessionArchive'
+import { countSessions } from '../lib/codex-state/countSessions'
 import { planSessionArchive } from '../lib/codex-state/planSessionArchive'
 import { flagValue } from '../lib/machine/cli/flagValue'
 import { createRunId } from '../lib/machine/runs/createRunId'
@@ -22,7 +23,7 @@ export const main = async () => {
           ok: true,
           applied: false,
           retentionDays,
-          sessions: plan.entries.length,
+          sessions: countSessions(plan.entries),
           bytes: plan.totalBytes,
           skippedMalformed: plan.skippedMalformed.length,
         },
@@ -46,7 +47,7 @@ export const main = async () => {
         ok,
         applied: ok,
         status: result.status,
-        sessions: result.entries.length,
+        sessions: countSessions(result.entries),
         bytes: plan.totalBytes,
         runDir: result.runDir,
         reasons: result.reasons,

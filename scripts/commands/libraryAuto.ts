@@ -7,6 +7,7 @@ import { listSkillPaths } from '../lib/library/cli/listSkillPaths'
 import { readCurationManifest } from '../lib/library/cli/readCurationManifest'
 import { resolveLibraryDir } from '../lib/library/cli/resolveLibraryDir'
 import { writeCurationManifest } from '../lib/library/cli/writeCurationManifest'
+import { mergeInvocationCounts } from '../lib/library/learning/mergeInvocationCounts'
 import { readInvocationCounts } from '../lib/library/learning/readInvocationCounts'
 import { remapInvocations } from '../lib/library/learning/remapInvocations'
 import { selectIdleEntries } from '../lib/library/selectors/selectIdleEntries'
@@ -35,16 +36,26 @@ export const main = async () => {
     return
   }
 
+  // Codex reads count as usage, as in library:propose.
+  const measured = mergeInvocationCounts([
+    await readInvocationCounts(
+      join(libraryDir, 'learning', 'invocations.json'),
+    ),
+    await readInvocationCounts(
+      join(libraryDir, 'learning', 'codex-reads.json'),
+    ),
+  ])
+
+  if (Object.keys(measured).length === 0) {
+    console.log('nothing parked: no usage has been measured yet')
+    return
+  }
+
   const keyIndex = buildSkillKeyIndex(
     Object.keys(parsed.manifest.entries),
     await listSkillPaths(libraryDir),
   )
-  const counts = remapInvocations(
-    await readInvocationCounts(
-      join(libraryDir, 'learning', 'invocations.json'),
-    ),
-    keyIndex,
-  )
+  const counts = remapInvocations(measured, keyIndex)
 
   const idle = selectIdleEntries({
     manifest: parsed.manifest,

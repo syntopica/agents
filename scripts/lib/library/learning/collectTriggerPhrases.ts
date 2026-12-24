@@ -15,6 +15,11 @@ export const collectTriggerPhrases = (
       continue
     }
 
+    if (turn.typed) {
+      previous = undefined
+      continue
+    }
+
     if (
       previous === undefined ||
       previous.length > maxLength ||

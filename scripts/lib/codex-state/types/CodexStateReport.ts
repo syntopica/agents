@@ -7,4 +7,5 @@ export interface CodexStateReport {
   sessionCount: number
   sessionBytes: number
   malformedSessions: SessionFinding[]
+  unreadSessions: number
 }

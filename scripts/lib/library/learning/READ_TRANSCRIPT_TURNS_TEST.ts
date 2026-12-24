@@ -130,3 +130,17 @@ void test('a request and the invocation it caused are both observed, in order', 
     { text: '', invokedSkill: 'brp-todo-work' },
   ])
 })
+
+void test('a typed command counts, and one quoted inside other text does not', () => {
+  const name = '<command-name>/brp-docs</command-name>'
+  const read = (content: string) =>
+    readTranscriptTurns(line({ type: 'user', message: { content } }))
+  const command = [{ text: '', invokedSkill: 'brp-docs', typed: true }]
+
+  assert.deepEqual(read(`${name}\n<command-args></command-args>`), command)
+  assert.deepEqual(
+    read(`<command-message>brp-docs</command-message>\n${name}`),
+    command,
+  )
+  assert.deepEqual(read(`<summary>${name}</summary>`), [])
+})

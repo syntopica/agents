@@ -9,4 +9,5 @@ export const formatCodexStateReport = (report: CodexStateReport): string =>
     ),
     `Sessions: ${String(report.sessionCount)} files, ${String(report.sessionBytes)} bytes`,
     `Malformed sessions: ${String(report.malformedSessions.length)}`,
+    `Sessions that could not be read: ${String(report.unreadSessions)}`,
   ].join('\n')

@@ -1,6 +1,6 @@
 import { stat } from 'node:fs/promises'
 import { relative } from 'node:path'
-import { listCodexRollouts } from '../library/learning/listCodexRollouts'
+import { listRolloutFiles } from '../library/learning/listRolloutFiles'
 import { parseRolloutTimestamp } from './parseRolloutTimestamp'
 import type { ArchivePlan } from './types/ArchivePlan'
 import type { ArchivePlanEntry } from './types/ArchivePlanEntry'
@@ -16,7 +16,7 @@ export const planSessionArchive = async (
   const cutoff = policy.now.getTime() - policy.retentionDays * 86_400_000
   const entries: ArchivePlanEntry[] = []
   const skippedMalformed: string[] = []
-  const rolloutPaths = (await listCodexRollouts(sessionsDir)).toSorted(
+  const rolloutPaths = (await listRolloutFiles(sessionsDir)).toSorted(
     (left, right) => left.localeCompare(right),
   )
 

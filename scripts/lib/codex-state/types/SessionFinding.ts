@@ -1,6 +1,6 @@
 export interface SessionFinding {
   path: string
-  status: 'ok' | 'malformed'
+  status: 'ok' | 'malformed' | 'unread'
   sessionId?: string
   summary: string
 }

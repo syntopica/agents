@@ -6,4 +6,6 @@ export interface ObservationResult {
   turns: ObservedTurn[]
   sequence: ObservedTurn[]
   index: Record<string, number>
+  /** What each transcript invoked, so an unchanged one still counts. */
+  invocationsByFile: Record<string, Record<string, number>>
 }

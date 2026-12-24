@@ -1,5 +1,7 @@
 import { promises as fs } from 'node:fs'
+import { countInvokedSkills } from './countInvokedSkills'
 import { listTranscriptFiles } from './listTranscriptFiles'
+import { mergeInvocationCounts } from './mergeInvocationCounts'
 import { readTranscriptTurns } from './readTranscriptTurns'
 import type { ObservationResult } from './types/ObservationResult'
 import type { ObservedTurn } from './types/ObservedTurn'
@@ -7,53 +9,56 @@ import type { ObservedTurn } from './types/ObservedTurn'
 export const observeTranscripts = async (
   root: string,
   seen: Record<string, number>,
+  counted: Record<string, Record<string, number>> = {},
 ): Promise<ObservationResult> => {
   const files = await listTranscriptFiles(root)
-  const invocations: Record<string, number> = {}
-  const turns: ObservedTurn[] = []
   const sequence: ObservedTurn[] = []
   const index: Record<string, number> = { ...seen }
+  const invocationsByFile = { ...counted }
   let skipped = 0
 
   for (const file of files) {
-    const stat = await fs.stat(file)
-    const modified = stat.mtimeMs
-
-    if (seen[file] === modified) {
-      skipped++
-      continue
-    }
-
-    index[file] = modified
-
     let contents: string
+    let modified: number
     try {
+      modified = (await fs.stat(file)).mtimeMs
+
+      if (seen[file] === modified && counted[file] !== undefined) {
+        skipped++
+        continue
+      }
+
       contents = await fs.readFile(file, 'utf8')
     } catch {
       continue
     }
 
-    for (const turn of readTranscriptTurns(contents)) {
-      sequence.push(turn)
+    const observed = readTranscriptTurns(contents)
+    invocationsByFile[file] = countInvokedSkills(observed)
 
-      if (turn.invokedSkill === undefined) {
-        turns.push(turn)
-        continue
-      }
-
-      invocations[turn.invokedSkill] = (invocations[turn.invokedSkill] ?? 0) + 1
+    // Seen before counts were kept per transcript: its requests were already
+    // handed over, only its invocations were missing.
+    if (seen[file] !== modified) {
+      sequence.push(...observed)
     }
+
+    index[file] = modified
   }
+
+  const turns = sequence.filter((turn) => turn.invokedSkill === undefined)
 
   return {
     summary: {
       transcripts: files.length,
       skipped,
       requests: turns.length,
-      invocations,
+      invocations: mergeInvocationCounts(
+        files.map((file) => invocationsByFile[file] ?? {}),
+      ),
     },
     turns,
     sequence,
     index,
+    invocationsByFile,
   }
 }

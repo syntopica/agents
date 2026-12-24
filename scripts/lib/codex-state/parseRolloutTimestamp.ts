@@ -6,7 +6,7 @@ export const parseRolloutTimestamp = (
   const [yearDir, monthDir, dayDir, filename, ...rest] = relativePath.split(sep)
   if (rest.length > 0 || filename === undefined) return undefined
   const match =
-    /^rollout-(\d{4})-(\d{2})-(\d{2})T(\d{2})-(\d{2})-(\d{2})-.+\.jsonl$/.exec(
+    /^rollout-(\d{4})-(\d{2})-(\d{2})T(\d{2})-(\d{2})-(\d{2})-.+\.jsonl(?:\.zst)?$/.exec(
       filename,
     )
   if (match === null) return undefined

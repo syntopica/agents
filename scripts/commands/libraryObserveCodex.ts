@@ -1,10 +1,13 @@
-import { promises as fs } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { resolveLearningDir } from '../lib/library/cli/resolveLearningDir'
 import { resolveLibraryDir } from '../lib/library/cli/resolveLibraryDir'
 import { listCodexRollouts } from '../lib/library/learning/listCodexRollouts'
 import { looksLikeListingArtifact } from '../lib/library/learning/looksLikeListingArtifact'
+import { mergeInvocationCounts } from '../lib/library/learning/mergeInvocationCounts'
 import { readCodexSkillReadsFromFile } from '../lib/library/learning/readCodexSkillReadsFromFile'
+import { readMachineId } from '../lib/library/learning/readMachineId'
+import { writeInvocationCounts } from '../lib/library/learning/writeInvocationCounts'
 import { flagValue } from '../lib/machine/cli/flagValue'
 import { flagValues } from '../lib/machine/cli/flagValues'
 
@@ -29,15 +32,19 @@ export const main = async () => {
       (await Promise.all(roots.map((root) => listCodexRollouts(root)))).flat(),
     ),
   ]
-  const counts: Record<string, number> = {}
+  const perFile: Record<string, number>[] = []
+  let unread = 0
 
   for (const file of files) {
-    for (const [skill, count] of Object.entries(
-      await readCodexSkillReadsFromFile(file),
-    )) {
-      counts[skill] = (counts[skill] ?? 0) + count
+    const reads = await readCodexSkillReadsFromFile(file)
+    if (reads === undefined) {
+      unread++
+    } else {
+      perFile.push(reads)
     }
   }
+
+  const counts = mergeInvocationCounts(perFile)
 
   const distinct = Object.keys(counts).length
   const artifact = looksLikeListingArtifact(counts)
@@ -52,10 +59,16 @@ export const main = async () => {
   }
 
   if (!process.argv.includes('--dry-run')) {
-    await fs.mkdir(join(libraryDir, 'learning'), { recursive: true })
-    await fs.writeFile(
+    const learningFlag = flagValue(process.argv, '--learning')
+    const learningDir = resolveLearningDir({
+      ...(learningFlag === undefined ? {} : { flag: learningFlag }),
+      env: process.env,
+      home,
+    })
+    await writeInvocationCounts(
       join(libraryDir, 'learning', 'codex-reads.json'),
-      `${JSON.stringify(counts, null, 2)}\n`,
+      await readMachineId(learningDir),
+      counts,
     )
   }
 
@@ -65,9 +78,14 @@ export const main = async () => {
 
   console.log(
     asJson
-      ? JSON.stringify({ rollouts: files.length, distinct, counts }, null, 2)
+      ? JSON.stringify(
+          { rollouts: files.length, unread, distinct, counts },
+          null,
+          2,
+        )
       : [
           `rollouts scanned: ${String(files.length)}`,
+          `rollouts that could not be read: ${String(unread)}`,
           `skills read at least once: ${String(distinct)}`,
           ...ranked
             .slice(0, 15)

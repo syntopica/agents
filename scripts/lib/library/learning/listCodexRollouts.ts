@@ -1,36 +1,14 @@
-import { promises as fs } from 'node:fs'
-import { join } from 'node:path'
+import { listRolloutFiles } from './listRolloutFiles'
 
+/**
+ * One file for each session. Codex reads the plain file when the compressed
+ * copy is still beside it, and so does everything that counts sessions here.
+ */
 export const listCodexRollouts = async (root: string) => {
-  const files: string[] = []
+  const files = await listRolloutFiles(root)
+  const known = new Set(files)
 
-  const walk = async (dir: string, depth: number) => {
-    if (depth > 5) {
-      return
-    }
-
-    let entries
-    try {
-      entries = await fs.readdir(dir, { withFileTypes: true })
-    } catch {
-      return
-    }
-
-    for (const entry of entries) {
-      const path = join(dir, entry.name)
-
-      if (entry.isDirectory()) {
-        await walk(path, depth + 1)
-        continue
-      }
-
-      if (entry.name.endsWith('.jsonl')) {
-        files.push(path)
-      }
-    }
-  }
-
-  await walk(root, 0)
-
-  return files
+  return files.filter(
+    (file) => !file.endsWith('.zst') || !known.has(file.slice(0, -4)),
+  )
 }

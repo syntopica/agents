@@ -91,3 +91,17 @@ void test('a phrase carrying a pasted credential is never stored as a trigger', 
   )
   assert.deepEqual(phrases, {})
 })
+
+void test('a typed command is not credited to the request before it', () => {
+  assert.deepEqual(
+    collectTriggerPhrases(
+      [
+        { text: 'arregla el header en movil' },
+        { text: '', invokedSkill: 'brp-docs', typed: true },
+        { text: '', invokedSkill: 'brp-release' },
+      ],
+      200,
+    ),
+    {},
+  )
+})

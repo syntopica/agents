@@ -1,6 +1,6 @@
 import { collectSkillInvocations } from './collectSkillInvocations'
 import { extractTurnText } from './extractTurnText'
-import { isMachineTurn } from './isMachineTurn'
+import { toObservedUserTurn } from './toObservedUserTurn'
 import type { ObservedTurn } from './types/ObservedTurn'
 import type { ReadTranscriptTurnsMessage } from './types/ReadTranscriptTurnsMessage'
 
@@ -39,12 +39,10 @@ export const readTranscriptTurns = (contents: string) => {
       continue
     }
 
-    const text = extractTurnText(message.content).trim()
-    if (text === '' || isMachineTurn(text)) {
-      continue
+    const turn = toObservedUserTurn(extractTurnText(message.content).trim())
+    if (turn !== undefined) {
+      turns.push(turn)
     }
-
-    turns.push({ text })
   }
 
   return turns
