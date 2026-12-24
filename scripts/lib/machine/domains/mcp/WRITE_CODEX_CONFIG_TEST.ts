@@ -290,6 +290,9 @@ void test('a sign-in key stays with its host and is not sent to another', async 
       'bearer_token_env_var = "ONE_TOKEN"',
       'enabled = false',
       '',
+      '[mcp_servers.a.oauth]',
+      'client_id = "one-client"',
+      '',
     ].join('\n'),
   )
   const moveTo = async (url: string) => {
@@ -302,8 +305,10 @@ void test('a sign-in key stays with its host and is not sent to another', async 
     return readFile(path, 'utf8')
   }
 
-  assert.match(await moveTo('https://one.example/v2'), /"ONE_TOKEN"/u)
+  const stayed = await moveTo('https://one.example/v2')
+  assert.match(stayed, /"ONE_TOKEN"/u)
+  assert.match(stayed, /"one-client"/u)
   const moved = await moveTo('https://two.example/mcp')
-  assert.doesNotMatch(moved, /ONE_TOKEN/u)
+  assert.doesNotMatch(moved, /ONE_TOKEN|one-client/u)
   assert.match(moved, /enabled = false/u)
 })

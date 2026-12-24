@@ -14,6 +14,7 @@ export const stripOwnedTomlBlocks = ({
   contents,
   drop,
   rendered,
+  moved,
 }: StripOwnedTomlBlocksInput) => {
   const kept: string[] = []
   let held: string[] = []
@@ -23,7 +24,12 @@ export const stripOwnedTomlBlocks = ({
     const trimmed = line.trim()
 
     if (trimmed.startsWith('[')) {
-      dropping = isReplacedCodexTable({ header: trimmed, drop, rendered })
+      dropping = isReplacedCodexTable({
+        header: trimmed,
+        drop,
+        rendered,
+        moved,
+      })
       if (!dropping || held.some((entry) => entry.trim() !== '')) {
         kept.push(...held)
       }
