@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Agent workflow engine + rules/skills orchestrator for high-quality code across IDEs",
   "scripts": {
-    "build": "pnpm run clean:dist && pnpm run rules:compile && pnpm run skills:compile && pnpm run plugins:compile",
+    "build": "tsx scripts/bin/run-build.ts",
     "changes": "baseline-changes",
     "check:all": "pnpm run type-check && pnpm run format:check && pnpm run lint && pnpm run rules:check && pnpm run skills:validate && pnpm run skills:test && pnpm run test && pnpm run check:quality && pnpm run dupes && pnpm run audit:check",
     "check:ci": "pnpm changes && pnpm run check:all",
@@ -15,7 +15,6 @@
     "format": "prettier --write . --list-different",
     "lint:fix": "eslint . --fix",
     "lint": "eslint . --max-warnings 0",
-    "clean:dist": "node -e \"require('node:fs/promises').rm('dist', { recursive: true, force: true })\"",
     "rules:check": "tsx scripts/bin/run-compile-rules.ts --check",
     "rules:compile": "tsx scripts/bin/run-compile-rules.ts",
     "rules:test": "tsx --test scripts/commands/VERIFY_INDEX_ONLY_OUTPUT_TEST.ts scripts/lib/rules/renderers/RENDER_ANTIGRAVITY_TEST.ts",
