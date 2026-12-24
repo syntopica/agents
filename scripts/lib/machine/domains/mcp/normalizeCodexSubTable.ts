@@ -1,10 +1,11 @@
+import { parseTomlInlineTable } from './parseTomlInlineTable'
 import { parseTomlScalar } from './parseTomlScalar'
 
 export const normalizeCodexSubTable = (
   record: Record<string, string>,
   table: string,
 ) => {
-  const normalized: Record<string, string> = {}
+  const normalized = parseTomlInlineTable(record[table] ?? '')
   const prefix = `${table}.`
 
   for (const [key, value] of Object.entries(record)) {

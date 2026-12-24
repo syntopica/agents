@@ -35,10 +35,9 @@ export const parseTomlServerSections = (
       keyValue[2] !== undefined &&
       target !== undefined
     ) {
+      const name = keyValue[1].replaceAll('"', '')
       const key =
-        currentSubTable === undefined
-          ? keyValue[1]
-          : `${currentSubTable}.${keyValue[1]}`
+        currentSubTable === undefined ? name : `${currentSubTable}.${name}`
       target[key] = keyValue[2].trim()
     }
   }

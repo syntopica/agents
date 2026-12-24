@@ -91,3 +91,30 @@ void test('an array over several lines and a header with a comment are read', as
 void test('a missing codex config reads as empty', async () => {
   assert.deepEqual(await readCodexServers('/nonexistent/config.toml'), {})
 })
+
+void test('codex tables written inline or with dotted keys read like sub-tables', async () => {
+  const path = await tempFile(
+    'config.toml',
+    [
+      '[mcp_servers.a]',
+      'command = "a"',
+      `env = { K = "v=1, 2", 'L' = 'w' } # note`,
+      '[mcp_servers.b]',
+      'url = "https://example.com/mcp"',
+      'http_headers."X-Region" = "eu"',
+      '[mcp_servers.b.env_http_headers]',
+      '"X-Key" = "KEY_VARIABLE"',
+    ].join('\n'),
+  )
+  const servers = await readCodexServers(path)
+
+  assert.deepEqual(normalizeCodexServer(servers['a'] ?? {}), {
+    command: 'a',
+    env: { K: 'v=1, 2', L: 'w' },
+  })
+  assert.deepEqual(normalizeCodexServer(servers['b'] ?? {}), {
+    url: 'https://example.com/mcp',
+    http_headers: { 'X-Region': 'eu' },
+    env_http_headers: { 'X-Key': 'KEY_VARIABLE' },
+  })
+})

@@ -230,3 +230,53 @@ void test('a config with a value that is never closed is left alone', async () =
   )
   assert.equal(await readFile(path, 'utf8'), broken)
 })
+
+void test('the keys a user set in a server table survive when the server changes', async () => {
+  const path = await createTempConfigFile(
+    'config.toml',
+    [
+      '[mcp_servers.a]',
+      'command = "old"',
+      'env = { K = "v" }',
+      'startup_timeout_ms = 5',
+      '# only what I use',
+      'enabled_tools = [',
+      '  "search",',
+      ']',
+      'cwd = "/work"',
+      'tool_timeout_sec = 90 # slow',
+      '',
+      '[mcp_servers.gone]',
+      'command = "x"',
+      'enabled = false',
+      '',
+    ].join('\n'),
+  )
+  const kept =
+    '# only what I use\nenabled_tools = [\n  "search",\n]\ncwd = "/work"\ntool_timeout_sec = 90 # slow\n'
+
+  for (let run = 0; run < 2; run += 1) {
+    await writeCodexConfig({
+      path,
+      toml: '[mcp_servers.a]\ncommand = "new"\n\n[mcp_servers.a.env]\nK = "w"',
+      ownedNames: ['a', 'gone'],
+      renderedNames: ['a'],
+    })
+    assert.equal(
+      await readFile(path, 'utf8'),
+      `[mcp_servers.a]\n${kept}command = "new"\n\n[mcp_servers.a.env]\nK = "w"\n`,
+    )
+  }
+
+  // Codex refuses a working directory for a server it reaches by URL.
+  await writeCodexConfig({
+    path,
+    toml: '[mcp_servers.a]\nurl = "https://example.com/mcp"',
+    ownedNames: ['a'],
+    renderedNames: ['a'],
+  })
+  assert.equal(
+    await readFile(path, 'utf8'),
+    `[mcp_servers.a]\n${kept.replace('cwd = "/work"\n', '')}url = "https://example.com/mcp"\n`,
+  )
+})
