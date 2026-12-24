@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { classifySkillPortability } from './classifySkillPortability'
+import { stripAnthropicOnlyFields } from './transformers/stripAnthropicOnlyFields'
 
 void test('standard frontmatter is portable', () => {
   const finding = classifySkillPortability(
@@ -18,13 +19,38 @@ void test('an indented multiline description is valid YAML', () => {
   assert.equal(finding.kind, 'portable')
 })
 
-void test('Anthropic fields are classified as a Claude extension', () => {
-  for (const field of ['allowed-tools', 'argument-hint', 'paths']) {
-    const finding = classifySkillPortability(
-      `/library/${field}/SKILL.md`,
-      `---\nname: claude-skill\ndescription: Claude extension\n${field}: value\n---\nBody\n`,
+void test('Anthropic fields are a Claude extension and leave the portable copy', () => {
+  // The fields of code.claude.com/docs/en/skills that Agent Skills does not have.
+  for (const field of [
+    'when_to_use',
+    'argument-hint',
+    'arguments',
+    'disable-model-invocation',
+    'user-invocable',
+    'allowed-tools',
+    'disallowed-tools',
+    'model',
+    'effort',
+    'context',
+    'agent',
+    'background',
+    'hooks',
+    'paths',
+    'shell',
+  ]) {
+    const path = `/library/${field}/SKILL.md`
+    const contents = `---\nname: claude-skill\ndescription: Claude extension\n${field}: value\n---\nBody\n`
+
+    assert.equal(
+      classifySkillPortability(path, contents).kind,
+      'claude-extension',
+      field,
     )
-    assert.equal(finding.kind, 'claude-extension')
+    assert.equal(
+      classifySkillPortability(path, stripAnthropicOnlyFields(contents)).kind,
+      'portable',
+      field,
+    )
   }
 })
 

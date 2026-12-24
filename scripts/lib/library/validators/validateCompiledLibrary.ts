@@ -17,7 +17,9 @@ export const validateCompiledLibrary = async (
     const path = join(skill.outputPath, 'SKILL.md')
     const finding = classifySkillPortability(path, await readFile(path, 'utf8'))
     if (finding.kind === 'invalid')
-      errors.push(`${skill.logicalName}: compiled skill is invalid`)
+      errors.push(
+        `${skill.logicalName}: compiled skill is invalid: ${finding.reasons.join(', ')}`,
+      )
     const claudeFields = finding.fields.filter((field) =>
       ANTHROPIC_ONLY_FRONTMATTER_FIELDS.includes(field as never),
     )

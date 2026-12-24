@@ -2,6 +2,7 @@ export const ANTHROPIC_ONLY_FRONTMATTER_FIELDS = [
   'allowed-tools',
   'context',
   'agent',
+  'background',
   'hooks',
   'paths',
   'model',
@@ -12,4 +13,5 @@ export const ANTHROPIC_ONLY_FRONTMATTER_FIELDS = [
   'disallowed-tools',
   'argument-hint',
   'arguments',
+  'when_to_use',
 ] as const

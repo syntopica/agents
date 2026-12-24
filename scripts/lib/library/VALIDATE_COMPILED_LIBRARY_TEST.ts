@@ -60,3 +60,28 @@ void test('a portable compiled catalogue validates cleanly', async () => {
     [],
   )
 })
+
+void test('an invalid compiled skill is reported with the field that made it so', async () => {
+  const outputPath = await mkdtemp(join(tmpdir(), 'library-validate-bad-'))
+  await writeFile(
+    join(outputPath, 'SKILL.md'),
+    '---\nname: debugging\ndescription: Debug\nimaginary: true\n---\nBody\n',
+  )
+
+  assert.deepEqual(
+    await validateCompiledLibrary(
+      [
+        {
+          logicalName: 'debugging',
+          targetName: 'debugging',
+          sourcePath: outputPath,
+          outputPath,
+        },
+      ],
+      'claude',
+    ),
+    [
+      'debugging: compiled skill is invalid: imaginary is not a recognized skill field',
+    ],
+  )
+})
