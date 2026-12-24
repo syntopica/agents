@@ -30,6 +30,9 @@ void test('the control count labels a bare input and refuses a redirected page',
     labels: ['Search', 'Save', 'checkbox'],
   })
 
+  const slashed = count('/slashed/')
+  assert.equal(slashed.status, 0, slashed.stderr)
+
   const redirected = count('/expired')
   assert.notEqual(redirected.status, 0)
   assert.equal(redirected.stdout, '')

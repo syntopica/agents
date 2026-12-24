@@ -17,7 +17,9 @@ export async function countControls(argv) {
   await page.goto(url.href, { waitUntil: 'networkidle', timeout: 180000 })
   await page.waitForTimeout(1000)
   const { pathname } = new URL(page.url())
-  if (pathname !== url.pathname) {
+  // A server adding or dropping a trailing slash still shows the same page.
+  const trim = (value) => value.replace(/\/+$/u, '')
+  if (trim(pathname) !== trim(url.pathname)) {
     // An expired session shows the login form, whose few controls would read
     // as an improvement.
     await browser.close()

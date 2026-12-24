@@ -199,10 +199,10 @@ prompt. A critique that names another project means this has regressed.
 
 It opens a new chat, attaches each screenshot, sends the prompt, waits for the
 answer, and writes `critique.md` (the answer text), `mockup-<n>.png` (every
-image ChatGPT generated inline), any image it delivered as a file card under its
-own name (listed in `files` in the output) and `chat-url.txt`. The tab stays
-open: corrections go as a follow-up message in that chat, which keeps its
-context, rather than a new run:
+image ChatGPT generated inline), any file it delivered as a file card under its
+own name (a document gets a `reply-` prefix; all are listed in `files`) and
+`chat-url.txt`. The tab stays open: corrections go as a follow-up message in
+that chat, which keeps its context, rather than a new run:
 `chatgpt_propose.py <run-dir> --followup <page-id> <message.md>` sends it, waits
 and rewrites `critique.md` with that reply alone (copy it aside first: on
 2026-10-16 a follow-up asking for one missing mockup replaced a 25K critique
@@ -215,8 +215,8 @@ image-only reply (three of five runs on 2026-10-15) takes a `--followup` asking
 for the written sections. A turn that stops at a plan ending in a literal
 `end_turn=false` line, with no images, is nudged with "Continúa" up to twice by
 the script itself (2026-10-19). Every collect rewrites `mockup-1..N` from all
-the images in the chat, in page order, so the numbers shift between rounds: copy
-each round's new images to their own names before the next follow-up. The script
+the images in the chat, in page order, so the numbers shift between rounds; a
+replaced mockup whose content differs is kept as `stale-mockup-*`. The script
 reads ChatGPT's Spanish UI labels (`Enviar`, `Detener`, `Quitar`,
 `Imagen generada`, `ChatGPT dijo:`); when it times out, take an
 `orca screenshot` of the tab and fix the selector in the script.

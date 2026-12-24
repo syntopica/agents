@@ -20,7 +20,7 @@ globalThis.document = {
 let url = ''
 const page = {
   goto: async (target) => {
-    url = target.replace('/expired', '/login')
+    url = target.replace('/expired', '/login').replace('/slashed/', '/slashed')
   },
   waitForTimeout: async () => {},
   url: () => url,
