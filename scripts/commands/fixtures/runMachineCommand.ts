@@ -23,7 +23,7 @@ export const runMachineCommand = (
       cwd: ROOT,
       encoding: 'utf8',
       env: {
-        PATH: process.env['PATH'],
+        PATH: `${join(home, 'bin')}:${process.env['PATH'] ?? ''}`,
         HOME: home,
         AGENTS_MACHINE_DIR: join(home, 'machine'),
       },

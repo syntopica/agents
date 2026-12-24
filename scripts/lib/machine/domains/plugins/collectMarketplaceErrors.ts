@@ -1,3 +1,5 @@
+import { hasUrlCredentials } from './hasUrlCredentials'
+
 export const collectMarketplaceErrors = (raw: unknown, errors: string[]) => {
   if (!Array.isArray(raw)) {
     errors.push('manifest.marketplaces must be an array')
@@ -20,6 +22,10 @@ export const collectMarketplaceErrors = (raw: unknown, errors: string[]) => {
     if (typeof record['source'] !== 'string' || record['source'] === '') {
       errors.push(
         `manifest.marketplaces[${String(index)}].source must be a non-empty string`,
+      )
+    } else if (hasUrlCredentials(record['source'])) {
+      errors.push(
+        `manifest.marketplaces[${String(index)}].source must not hold credentials`,
       )
     }
   })

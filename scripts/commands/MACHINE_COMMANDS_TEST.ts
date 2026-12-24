@@ -3,6 +3,7 @@ import { readFile, stat, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import test from 'node:test'
 import type { OwnedRecord } from '../lib/machine/ownership/OwnedRecord'
+import { createFakeInitSystem } from './fixtures/createFakeInitSystem'
 import { createMachineHome } from './fixtures/createMachineHome'
 import { runMachineCommand } from './fixtures/runMachineCommand'
 
@@ -37,6 +38,40 @@ void test('diff, apply and rollback agree on one domain', async () => {
   )
   assert.equal(undone.status, 0, undone.stderr)
   await assert.rejects(stat(join(home, '.claude.json')), { code: 'ENOENT' })
+})
+
+void test('rollback makes the init system follow the restored units', async () => {
+  const home = await createMachineHome()
+  const init = await createFakeInitSystem(home)
+  await writeFile(
+    join(home, 'machine', 'services.json'),
+    JSON.stringify({
+      version: 1,
+      services: [
+        {
+          name: 'com.example.rollback-probe',
+          workingDirectory: 'p',
+          command: 'true',
+        },
+      ],
+    }),
+  )
+
+  const applied = runMachineCommand(home, 'apply', '--domain', 'services')
+  assert.equal(applied.status, 0, applied.stderr)
+  assert.equal(applied.report?.domains[0]?.changes, 1)
+  await writeFile(init.log, '')
+
+  const undone = runMachineCommand(home, 'rollback')
+  assert.equal(undone.status, 0, undone.stderr)
+  assert.match(
+    undone.report?.domains[0]?.messages.join('\n') ?? '',
+    /stopped com\.example\.rollback-probe/u,
+  )
+  assert.match(
+    await readFile(init.log, 'utf8'),
+    /com\.example\.rollback-probe/u,
+  )
 })
 
 void test('a client that fails makes diff and apply exit 1, and the rest is recorded', async () => {

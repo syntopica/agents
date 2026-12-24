@@ -66,6 +66,35 @@ void test('an unknown top-level key is rejected rather than ignored', () => {
   ])
 })
 
+void test('an unknown service or schedule key is refused by name', () => {
+  const result = parseServicesManifest({
+    version: 1,
+    services: [
+      {
+        ...createServiceDefinition({}),
+        schedule: { day: 1, hour: 3, minute: 0 },
+        keepalive: true,
+      },
+    ],
+  })
+
+  assert.deepEqual(!result.ok && result.errors, [
+    'manifest.services[0]: unknown key keepalive',
+    'manifest.services[0].schedule: unknown key day',
+  ])
+})
+
+void test('a name used by two services is refused', () => {
+  const result = parseServicesManifest({
+    version: 1,
+    services: [createServiceDefinition(), createServiceDefinition()],
+  })
+
+  assert.deepEqual(!result.ok && result.errors, [
+    'manifest.services: the name com.cristian.library-loop is used more than once',
+  ])
+})
+
 void test('a non-object manifest is rejected', () => {
   assert.deepEqual(parseServicesManifest([]), {
     ok: false,

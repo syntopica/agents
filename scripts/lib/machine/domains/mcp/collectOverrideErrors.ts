@@ -1,5 +1,5 @@
 import { isRecord } from '../../../guidance/isRecord'
-import { collectUnknownKeyErrors } from './collectUnknownKeyErrors'
+import { collectUnknownKeyErrors } from '../../schemas/collectUnknownKeyErrors'
 import { MCP_OVERRIDE_KEYS } from './constants/MCP_OVERRIDE_KEYS'
 import { isMcpTarget } from './isMcpTarget'
 

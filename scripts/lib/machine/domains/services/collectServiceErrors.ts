@@ -1,4 +1,6 @@
+import { collectUnknownKeyErrors } from '../../schemas/collectUnknownKeyErrors'
 import { collectScheduleErrors } from './collectScheduleErrors'
+import { SERVICE_KEYS } from './constants/SERVICE_KEYS'
 import { isPortableHomePath } from './isPortableHomePath'
 
 export const collectServiceErrors = (
@@ -14,6 +16,8 @@ export const collectServiceErrors = (
   }
 
   const service = raw as Record<string, unknown>
+
+  errors.push(...collectUnknownKeyErrors(at, service, SERVICE_KEYS))
 
   if (
     typeof service['name'] !== 'string' ||

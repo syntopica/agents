@@ -1,3 +1,6 @@
+import { collectUnknownKeyErrors } from '../../schemas/collectUnknownKeyErrors'
+import { SCHEDULE_KEYS } from './constants/SCHEDULE_KEYS'
+
 export const collectScheduleErrors = (
   raw: unknown,
   at: string,
@@ -14,6 +17,10 @@ export const collectScheduleErrors = (
 
   const schedule = raw as Record<string, unknown>
 
+  errors.push(
+    ...collectUnknownKeyErrors(`${at}.schedule`, schedule, SCHEDULE_KEYS),
+  )
+
   if (schedule['intervalSeconds'] !== undefined) {
     if (
       typeof schedule['intervalSeconds'] !== 'number' ||
@@ -22,7 +29,9 @@ export const collectScheduleErrors = (
     ) {
       errors.push(`${at}.schedule.intervalSeconds must be a positive integer`)
     }
-    if (schedule['hour'] !== undefined || schedule['minute'] !== undefined) {
+    if (
+      ['hour', 'minute', 'weekday'].some((key) => schedule[key] !== undefined)
+    ) {
       errors.push(
         `${at}.schedule must be an interval or a calendar slot, not both`,
       )

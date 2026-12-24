@@ -1,6 +1,6 @@
 import { isRecord } from '../../../guidance/isRecord'
+import { collectUnknownKeyErrors } from '../../schemas/collectUnknownKeyErrors'
 import { collectOverrideErrors } from './collectOverrideErrors'
-import { collectUnknownKeyErrors } from './collectUnknownKeyErrors'
 import { MCP_SERVER_KEYS } from './constants/MCP_SERVER_KEYS'
 
 /** Wrong containers: the other checks walk into these fields. */

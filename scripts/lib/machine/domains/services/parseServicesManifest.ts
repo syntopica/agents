@@ -1,3 +1,4 @@
+import { collectDuplicateNameErrors } from './collectDuplicateNameErrors'
 import { collectServiceErrors } from './collectServiceErrors'
 import type { ServicesManifest } from './types/ServicesManifest'
 import type { ServicesManifestParseResult } from './types/ServicesManifestParseResult'
@@ -28,6 +29,7 @@ export const parseServicesManifest = (
     manifest['services'].forEach((service, index) => {
       collectServiceErrors(service, index, errors)
     })
+    errors.push(...collectDuplicateNameErrors(manifest['services']))
   }
 
   return errors.length === 0
