@@ -13,6 +13,8 @@ export const restoreGuidanceSnapshot = async (
   ) as RestoreGuidanceSnapshotRaw
   if (raw.version !== 1 || !Array.isArray(raw.entries))
     throw new Error('guidance snapshot manifest is invalid')
+  // Every entry is checked before the first live file changes.
+  const writes: (() => Promise<void>)[] = []
   for (const entry of raw.entries) {
     if (typeof entry !== 'object' || entry === null)
       throw new Error('guidance snapshot entry is invalid')
@@ -25,8 +27,9 @@ export const restoreGuidanceSnapshot = async (
       expectedTargets[value['key']] !== value['target']
     )
       throw new Error('guidance snapshot entry is invalid')
+    const target = value['target']
     if (!value['existed']) {
-      await rm(value['target'], { force: true })
+      writes.push(() => rm(target, { force: true }))
       continue
     }
     if (
@@ -38,11 +41,15 @@ export const restoreGuidanceSnapshot = async (
       join(snapshotDir, 'files', value['storage']),
       'utf8',
     )
-    if (sha256Text(content) !== value['sha256'])
+    const { sha256, mode } = value
+    if (sha256Text(content) !== sha256)
       throw new Error('guidance snapshot hash mismatch')
-    await writeGuidanceAtomically(value['target'], content)
-    await chmod(value['target'], value['mode'])
-    if (sha256Text(await readFile(value['target'], 'utf8')) !== value['sha256'])
-      throw new Error('guidance restore target hash mismatch')
+    writes.push(async () => {
+      await writeGuidanceAtomically(target, content)
+      await chmod(target, mode)
+      if (sha256Text(await readFile(target, 'utf8')) !== sha256)
+        throw new Error('guidance restore target hash mismatch')
+    })
   }
+  for (const write of writes) await write()
 }
