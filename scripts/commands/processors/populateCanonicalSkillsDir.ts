@@ -13,7 +13,6 @@ export const populateCanonicalSkillsDir = async ({
   await cleanGlobalPrefix(target, 'busirocket-')
   await cleanGlobalPrefix(target, 'brp-')
   await cleanGlobalPrefix(target, 'brp')
-  await cleanGlobalPrefix(target, 'react-doctor')
   await removeStaleNamespaceEntries(target, skillNames)
   await copySkillsToTarget({
     sourceDir: source,

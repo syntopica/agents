@@ -38,15 +38,17 @@ void test('regenerating replaces the block and keeps everything around it', () =
   assert.match(second, /\[profiles\.work\]/u)
 })
 
-void test('a half-written fence is left alone rather than swallowing the file', () => {
-  const config = `${CODEX_SKILL_TRIM_MARKERS.start}\n[profiles.work]\nmodel = "y"\n`
-  const applied = applyCodexSkillTrim(
-    config,
-    renderCodexSkillTrim(['/skills/a/SKILL.md']),
-  )
+void test('a start without its own end stops the run, alone or before a whole block', () => {
+  const block = renderCodexSkillTrim(['/skills/a/SKILL.md'])
+  const broken = `${CODEX_SKILL_TRIM_MARKERS.start}\n[profiles.work]\nmodel = "y"\n`
 
-  assert.match(applied, /\[profiles\.work\]/u)
-  assert.match(applied, /path = "\/skills\/a\/SKILL\.md"/u)
+  // The second form is what the first one became after a run that appended.
+  for (const config of [broken, `${broken}\n${block}\n`]) {
+    assert.throws(
+      () => applyCodexSkillTrim(config, block),
+      /left as it is: .* has no/u,
+    )
+  }
 })
 
 void test('only skills outside the curated destination are disabled', async () => {

@@ -21,9 +21,11 @@ import { processTarget } from './processors/processTarget'
 
 export const main = async () => {
   const claudeSkillNames = await collectSkillNames(SKILLS_DIST_DIR)
-  if (claudeSkillNames.length === 0) {
-    console.log('No skills found in dist/skills/.')
-    return
+  const portableSkillNames = await collectSkillNames(SKILLS_PORTABLE_DIST_DIR)
+  if (claudeSkillNames.length === 0 || portableSkillNames.length === 0) {
+    throw new Error(
+      'nothing was linked, dist/skills or dist/skills-portable holds no skills. Run `pnpm run skills:compile` first.',
+    )
   }
   const notCompiled = await findSkillsMissingFromDist(
     SKILL_SOURCE_DIRS,
@@ -43,7 +45,6 @@ export const main = async () => {
       `dist/skills is stale: its copy of ${outdated.join(', ')} no longer matches the source, so linking would ship the old text. Run \`pnpm run skills:compile\` first.`,
     )
   }
-  const portableSkillNames = await collectSkillNames(SKILLS_PORTABLE_DIST_DIR)
 
   await populateCanonicalSkillsDir({
     source: SKILLS_DIST_DIR,

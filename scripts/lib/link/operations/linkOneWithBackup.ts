@@ -1,4 +1,5 @@
 import { promises as fs } from 'node:fs'
+import { createRunId } from '../../machine/runs/createRunId'
 import { ensureParentDirectory } from './ensureParentDirectory'
 import type { LinkOneWithBackupInput } from './types/LinkOneWithBackupInput'
 
@@ -13,8 +14,8 @@ export const linkOneWithBackup = async ({
 
   let backupPath: string | null = null
   if (existing && !existing.isSymbolicLink()) {
-    backupPath = `${target}.bak`
-    await fs.rm(backupPath, { recursive: true, force: true })
+    // A name of its own, so a second run cannot replace the first backup.
+    backupPath = `${target}.bak-${createRunId(new Date(), Math.random)}`
     await fs.rename(target, backupPath)
   } else {
     await fs.rm(target, { recursive: true, force: true })

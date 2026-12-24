@@ -6,6 +6,7 @@ import { pathExists } from '../../../link/operations/pathExists'
 import { copyCapabilityLink } from './copyCapabilityLink'
 import { isCapabilityTargetDetected } from './isCapabilityTargetDetected'
 import { planCapabilityLinks } from './planCapabilityLinks'
+import { removeRetiredCopies } from './removeRetiredCopies'
 import type { CapabilityTarget } from './types/CapabilityTarget'
 
 export const applyCapabilityLinks = async (
@@ -32,6 +33,15 @@ export const applyCapabilityLinks = async (
   const cleaned: string[] = []
   for (const cleanup of target.cleanup ?? []) {
     cleaned.push(...(await cleanGlobalPrefix(cleanup.dir, cleanup.prefix)))
+  }
+  if (target.copiesDir !== undefined) {
+    cleaned.push(
+      ...(await removeRetiredCopies(
+        target.copiesDir,
+        target.links.map((link) => link.target),
+        stateDir,
+      )),
+    )
   }
   const planned = await planCapabilityLinks(target)
   const changedTargets = new Set(planned.map((change) => change.target))

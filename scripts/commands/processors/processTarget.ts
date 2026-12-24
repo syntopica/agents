@@ -39,10 +39,7 @@ export const processTarget = async (
       ),
       method: strategy,
     }))
-    cleanup = ['busirocket-', 'react-doctor'].map((prefix) => ({
-      dir: skillsDir,
-      prefix,
-    }))
+    cleanup = [{ dir: skillsDir, prefix: 'busirocket-' }]
   }
   const result = await applyCapabilityLinks({
     id: target.id,
@@ -50,6 +47,9 @@ export const processTarget = async (
     support: 'supported',
     detectPaths,
     cleanup,
+    ...(target.linkStrategy === 'copy' && target.skillsDir !== undefined
+      ? { copiesDir: target.skillsDir }
+      : {}),
     links,
   })
 
@@ -62,6 +62,12 @@ export const processTarget = async (
       `- ${target.id}: skipped (reads skills from the canonical directory)`,
     )
     return false
+  }
+
+  if (result.cleaned.length > 0) {
+    console.log(
+      `- ${target.id}: removed retired skills (${result.cleaned.join(', ')})`,
+    )
   }
 
   const strategy = target.linkStrategy ?? 'symlink'

@@ -2,6 +2,8 @@ import { inspectInstalledCodexHooks } from '../lib/hooks/inspectInstalledCodexHo
 import { CANONICAL_HOOKS_DIR } from '../lib/link/constants/CANONICAL_HOOKS_DIR'
 import { CODEX_HOME } from '../lib/link/constants/CODEX_HOME'
 import { applyCapabilityLinks } from '../lib/machine/domains/capabilities/applyCapabilityLinks'
+import { assertLinkSourcesExist } from '../lib/machine/domains/capabilities/assertLinkSourcesExist'
+import type { CapabilityTarget } from '../lib/machine/domains/capabilities/types/CapabilityTarget'
 import { HOOKS_DIST_DIR } from './constants/HOOKS_DIST_DIR'
 
 /**
@@ -12,14 +14,16 @@ import { HOOKS_DIST_DIR } from './constants/HOOKS_DIST_DIR'
  * moves. Settings should reference ~/.agents/hooks/<name> instead.
  */
 export const main = async () => {
+  const links: CapabilityTarget['links'] = [
+    { source: HOOKS_DIST_DIR, target: CANONICAL_HOOKS_DIR, method: 'copy' },
+  ]
+  await assertLinkSourcesExist(links)
   await applyCapabilityLinks({
     id: 'canonical-hooks',
     capability: 'hooks',
     support: 'supported',
     detectPaths: [],
-    links: [
-      { source: HOOKS_DIST_DIR, target: CANONICAL_HOOKS_DIR, method: 'copy' },
-    ],
+    links,
   })
   console.log(`Hooks -> ${CANONICAL_HOOKS_DIR}`)
   console.log(

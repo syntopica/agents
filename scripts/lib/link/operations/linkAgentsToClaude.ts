@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { linkOneWithBackup } from './linkOneWithBackup'
 import { pathExists } from './pathExists'
+import { removeDanglingNamespaceLinks } from './removeDanglingNamespaceLinks'
 import type { LinkAgentsToClaudeInput } from './types/LinkAgentsToClaudeInput'
 
 export const linkAgentsToClaude = async ({
@@ -22,6 +23,16 @@ export const linkAgentsToClaude = async ({
     if (result.status !== 'unchanged') {
       linked.push(entry.name)
     }
+  }
+
+  const retired = await removeDanglingNamespaceLinks(
+    targetAgentsDir,
+    srcAgentsDir,
+  )
+  if (retired.length > 0) {
+    console.log(
+      `- claude: removed links to retired agents (${retired.join(', ')})`,
+    )
   }
 
   return linked

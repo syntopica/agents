@@ -1,3 +1,5 @@
+import { readPathOverride } from '../../link/operations/readPathOverride'
+
 /**
  * Directory name, under `$HOME`, of the second Claude Code profile.
  *
@@ -9,4 +11,4 @@
  * its manifests through `AGENTS_MACHINE_DIR`; the default names nobody.
  */
 export const resolveSecondaryProfileDir = (env: NodeJS.ProcessEnv): string =>
-  env['CLAUDE_SECONDARY_CONFIG_DIR'] ?? '.claude-secondary'
+  readPathOverride(env, 'CLAUDE_SECONDARY_CONFIG_DIR') ?? '.claude-secondary'

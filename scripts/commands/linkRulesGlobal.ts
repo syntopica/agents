@@ -1,8 +1,11 @@
 import { IDE_RULE_TARGETS } from '../lib/link/constants/IDE_RULE_TARGETS'
 import { applyCapabilityLinks } from '../lib/machine/domains/capabilities/applyCapabilityLinks'
+import { assertLinkSourcesExist } from '../lib/machine/domains/capabilities/assertLinkSourcesExist'
 import { formatCapabilityApplyResult } from '../lib/machine/domains/capabilities/formatters/formatCapabilityApplyResult'
 
 export const main = async () => {
+  await assertLinkSourcesExist(IDE_RULE_TARGETS.flatMap(({ links }) => links))
+
   let linked = 0
   let skipped = 0
 

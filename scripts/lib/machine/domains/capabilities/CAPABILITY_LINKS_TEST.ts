@@ -144,3 +144,45 @@ void test('the first link keeps a file that was already there', async () => {
     'by hand',
   )
 })
+
+void test('a copy that is no longer made is removed, and only that one', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'capability-retired-'))
+  const state = join(dir, 'state')
+  const source = join(dir, 'source')
+  const skills = join(dir, 'client', 'skills')
+  const link = (name: string) => ({
+    source: join(source, name),
+    target: join(skills, name),
+    method: 'copy' as const,
+  })
+  const target: CapabilityTarget = {
+    id: 'client-skills',
+    capability: 'skills',
+    support: 'supported',
+    detectPaths: [],
+    copiesDir: skills,
+    links: ['kept', 'retired', 'edited'].map(link),
+  }
+  for (const name of ['kept', 'retired', 'edited']) {
+    await mkdir(join(source, name), { recursive: true })
+    await writeFile(join(source, name, 'SKILL.md'), name)
+  }
+  await applyCapabilityLinks(target, state)
+  await mkdir(join(skills, 'theirs'))
+  await writeFile(join(skills, 'edited', 'SKILL.md'), 'changed by hand')
+
+  const { cleaned } = await applyCapabilityLinks(
+    { ...target, links: [link('kept')] },
+    state,
+  )
+  assert.deepEqual(new Set(cleaned), new Set(['retired', 'edited']))
+  assert.deepEqual(new Set(await readdir(skills)), new Set(['kept', 'theirs']))
+  const [run] = await readdir(join(state, 'backups'))
+  assert.equal(
+    await readFile(
+      join(state, 'backups', run ?? '', skills, 'edited', 'SKILL.md'),
+      'utf8',
+    ),
+    'changed by hand',
+  )
+})
