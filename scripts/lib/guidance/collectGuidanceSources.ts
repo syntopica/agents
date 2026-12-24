@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { guidanceCodexDir } from './guidanceCodexDir'
 import { sha256Text } from './sha256Text'
 import type { CollectGuidanceSourcesOptions } from './types/CollectGuidanceSourcesOptions'
 import type { GuidanceSources } from './types/GuidanceSources'
@@ -31,7 +32,7 @@ export const collectGuidanceSources = async (
       join(options.canonicalDir, 'codex-overlay.md'),
     ),
     add('live/claude/CLAUDE.md', join(options.home, '.claude', 'CLAUDE.md')),
-    add('live/codex/AGENTS.md', join(options.home, '.codex', 'AGENTS.md')),
+    add('live/codex/AGENTS.md', join(guidanceCodexDir(options), 'AGENTS.md')),
     add('state/accepted.json', join(options.stateDir, 'accepted.json')),
     add(
       'generated/rules-inventory',

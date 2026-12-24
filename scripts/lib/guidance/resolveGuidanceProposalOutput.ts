@@ -1,5 +1,6 @@
 import { lstat, realpath, stat } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
+import { guidanceCodexDir } from './guidanceCodexDir'
 import { guidanceProposalContext } from './guidanceProposalContext'
 import { pathContainsPath } from './pathContainsPath'
 import type { GuidanceSyncOptions } from './types/GuidanceSyncOptions'
@@ -25,7 +26,7 @@ export const resolveGuidanceProposalOutput = async (
     options.canonicalDir,
     options.stateDir,
     join(options.home, '.claude'),
-    join(options.home, '.codex'),
+    guidanceCodexDir(options),
   ]) {
     const target = await realpath(protectedRoot).catch((error: unknown) => {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT')

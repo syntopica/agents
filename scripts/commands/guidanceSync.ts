@@ -1,6 +1,7 @@
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { readAliasedGuidanceFlag } from '../lib/guidance/cli/readAliasedGuidanceFlag'
+import { readGuidanceCodexDir } from '../lib/guidance/cli/readGuidanceCodexDir'
 import { readGuidanceFlag } from '../lib/guidance/cli/readGuidanceFlag'
 import { guidanceSync } from '../lib/guidance/guidanceSync'
 import { assertKnownFlags } from '../lib/machine/cli/assertKnownFlags'
@@ -21,6 +22,7 @@ export const main = async (): Promise<void> => {
   const proposalSha256 = readGuidanceFlag(process.argv, '--proposal-sha256')
   const report = await guidanceSync({
     home: resolve(home),
+    ...readGuidanceCodexDir(process.argv, process.env),
     canonicalDir: resolve(canonicalDir),
     stateDir: resolve(stateDir),
     dryRun: process.argv.includes('--dry-run'),

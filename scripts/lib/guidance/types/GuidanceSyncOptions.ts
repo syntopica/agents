@@ -1,5 +1,6 @@
 export interface GuidanceSyncOptions {
   home: string
+  codexDir?: string
   canonicalDir: string
   stateDir: string
   dryRun?: boolean
