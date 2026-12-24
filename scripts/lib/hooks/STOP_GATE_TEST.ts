@@ -5,11 +5,13 @@ import {
   existsSync,
   mkdirSync,
   realpathSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
+import { appendTranscriptCall } from './appendTranscriptCall'
 import { makeStopGateProject } from './constants/makeStopGateProject'
 import { runStopGate } from './runStopGate'
 
@@ -77,8 +79,8 @@ void test('stays silent when no timeout command is installed', (t) => {
     symlinkSync(source, path.join(bin, name))
   }
   for (const name of [
-    ...['bash', 'cat', 'cut', 'find', 'grep', 'make', 'mkdir', 'python3'],
-    ...['sh', 'shasum', 'tail', 'tr', 'wc'],
+    ...['bash', 'cat', 'cut', 'dirname', 'find', 'grep', 'make', 'mkdir'],
+    ...['python3', 'sh', 'shasum', 'tail'],
   ])
     link(name)
   process.env['PATH'] = bin
@@ -140,6 +142,98 @@ void test('re-checks only when the transcript gained an edit', () => {
     /Verification gate FAILED/,
     'a block must not consume the edit',
   )
+})
+
+void test('ignores edits of documents and backlog files only', () => {
+  const project = () =>
+    makeStopGateProject(
+      { 'package.json': '{"scripts":{"check":"exit 1"}}' },
+      false,
+    )
+  const patch = (...files: string[]) => ({
+    name: 'apply_patch',
+    input: ['*** Begin Patch', ...files, '*** End Patch'].join('\n'),
+  })
+  const edit = (file_path: string) => ({ name: 'Write', input: { file_path } })
+
+  const documents = project()
+  for (const call of [
+    edit('/elsewhere/notes.md'),
+    edit(path.join(documents, 'todo', 'open', 't-1.json')),
+    patch('*** Update File: docs/a.md', '*** Add File: todo/open/t-2.json'),
+    { name: 'Edit', description: 'a tool on offer, not a call' },
+  ])
+    appendTranscriptCall(path.join(documents, 'transcript.jsonl'), call)
+  assert.equal(runStopGate(documents), null)
+
+  for (const call of [
+    edit('/elsewhere/index.ts'),
+    edit('src/todo/list.json'),
+    patch('*** Update File: docs/a.md', '*** Update File: src/a.ts'),
+  ]) {
+    const dir = project()
+    appendTranscriptCall(path.join(dir, 'transcript.jsonl'), call)
+    assert.match(
+      String(runStopGate(dir)),
+      /Verification gate FAILED/,
+      JSON.stringify(call),
+    )
+  }
+})
+
+void test('counts the edits of subagents once', () => {
+  const dir = makeStopGateProject(
+    { 'package.json': '{"scripts":{"check":"exit 1"}}' },
+    false,
+  )
+  const subagents = path.join(dir, 'transcript', 'subagents', 'nested')
+  mkdirSync(subagents, { recursive: true })
+  const agent = path.join(subagents, 'agent-1.jsonl')
+  appendTranscriptCall(agent, { name: 'Read', input: { file_path: 'a.ts' } })
+  assert.equal(runStopGate(dir), null, 'a subagent that only reads')
+
+  appendTranscriptCall(agent, { name: 'Edit', input: { file_path: 'a.ts' } })
+  assert.match(String(runStopGate(dir)), /Verification gate FAILED/)
+  assert.match(String(runStopGate(dir)), /FAILED/, 'a block keeps the edit')
+
+  writeFileSync(
+    path.join(dir, 'package.json'),
+    '{"scripts":{"check":"exit 0"}}',
+  )
+  assert.equal(runStopGate(dir), null)
+  writeFileSync(
+    path.join(dir, 'package.json'),
+    '{"scripts":{"check":"exit 1"}}',
+  )
+  assert.equal(runStopGate(dir), null, 'the edit was already checked')
+})
+
+void test('reads an unfinished line once it is complete', () => {
+  const dir = makeStopGateProject(
+    { 'package.json': '{"scripts":{"check":"exit 1"}}' },
+    false,
+  )
+  const transcript = path.join(dir, 'transcript.jsonl')
+  appendFileSync(transcript, '\n{"name":"Edit","input":{"file_')
+  assert.equal(runStopGate(dir), null)
+  appendFileSync(transcript, 'path":"a.ts"}}\n')
+  assert.match(String(runStopGate(dir)), /Verification gate FAILED/)
+})
+
+void test('continues from an offset written as a plain number', () => {
+  const dir = makeStopGateProject(
+    { 'package.json': '{"scripts":{"check":"exit 1"}}' },
+    true,
+  )
+  const transcript = path.join(dir, 'transcript.jsonl')
+  const name = createHash('sha1').update(transcript).digest('hex').slice(0, 16)
+  const stateDir = path.join(dir, '.cache', 'stop-verification-gate')
+  mkdirSync(stateDir, { recursive: true })
+  writeFileSync(
+    path.join(stateDir, `${name}.offset`),
+    `${String(statSync(transcript).size)}\n`,
+  )
+  assert.equal(runStopGate(dir), null)
 })
 
 void test('skips a repo whose slow marker is named by its path hash', () => {

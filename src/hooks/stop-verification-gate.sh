@@ -8,7 +8,7 @@
 # command, so it cannot run an arbitrary build on Stop. `cargo check` and bare
 # `pytest` were considered and rejected for that reason.
 #
-# Silent when: nothing was edited, no `check` target exists, the check passes, or
+# Silent when: nothing was edited, only documents or backlog files were, no `check` target exists, the check passes, or
 # it times out. It only ever speaks to block a false "done".
 set -uo pipefail
 
@@ -29,27 +29,28 @@ transcript=$(get transcript_path)
 
 [ -n "$transcript" ] && [ -f "$transcript" ] || exit 0
 
-# Only the transcript written since the last silent decision counts. Scanning
+edits="$(dirname "$0")/utils/session_edits.py"
+[ -f "$edits" ] || exit 0
+
+# Only what the session and its subagents wrote since the last silent decision
+# counts. Scanning
 # the whole file re-ran the check on every Stop after a session's first edit,
 # even on turns that edited nothing (measured 2026-12-10: 614 minutes of Stop
 # waits in 7 days). A block leaves the offset alone, so the next Stop re-checks.
 state_dir="${XDG_CACHE_HOME:-$HOME/.cache}/stop-verification-gate"
 mkdir -p "$state_dir" 2>/dev/null
 offset_file="$state_dir/$(printf '%s' "$transcript" | shasum | cut -c1-16).offset"
-size=$(wc -c < "$transcript" | tr -d ' ')
-offset=$(cat "$offset_file" 2>/dev/null || echo 0)
-case "$offset" in ''|*[!0-9]*) offset=0 ;; esac
-[ "$offset" -le "$size" ] || offset=0   # transcript replaced or truncated
-remember() { printf '%s\n' "$size" > "$offset_file" 2>/dev/null; exit 0; }
-
-grep -Eq '"(name|tool_name)"[[:space:]]*:[[:space:]]*"(Edit|Write|MultiEdit|apply_patch)"' \
-  < <(tail -c +"$((offset + 1))" "$transcript") || remember
+offsets=$(python3 -I "$edits" "$transcript" "$offset_file" "$cwd" 2>/dev/null)
+edited=$?
+remember() { printf '%s\n' "$offsets" > "$offset_file" 2>/dev/null; exit 0; }
+[ "$edited" -eq 10 ] && remember
+[ "$edited" -eq 0 ] || exit 0
 
 cd "$cwd" 2>/dev/null || exit 0
 
 # A check that outlives the timeout passes silently anyway, so waiting for it
-# again on every Stop bought nothing: intelifactu's took the full 180 s on 123
-# Stops in one week. Skip such a repo for a day, then try again.
+# again on every Stop bought nothing: one repository's took the full 180 s
+# on 123 Stops in one week. Skip such a repo for a day, then try again.
 # Hashed without a trailing newline, like the offset file, so the name can be
 # computed by hand: printf '%s' "$(cd <repo> && pwd -P)" | shasum | cut -c1-16
 slow_file="$state_dir/$(printf '%s' "$(pwd -P)" | shasum | cut -c1-16).slow"
