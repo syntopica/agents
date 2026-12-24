@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { chmod, readFile, stat } from 'node:fs/promises'
 import test from 'node:test'
 import { createTempConfigFile } from './fixtures/createTempConfigFile'
 import { writeCodexConfig } from './writeCodexConfig'
@@ -132,4 +132,17 @@ void test('a comment after a replaced block stays with the table it introduces',
     /# BEGIN generated skills trim \(rocket-agents\)\n\[\[skills\.config\]\]/u,
   )
   assert.doesNotMatch(written, /command = "old"/u)
+})
+
+void test('a config that others could read becomes private once it holds secrets', async () => {
+  const path = await createTempConfigFile('config.toml', '')
+  await chmod(path, 0o644)
+
+  await writeCodexConfig({
+    path,
+    toml: '[mcp_servers.a]\ncommand = "a"',
+    ownedNames: [],
+    renderedNames: ['a'],
+  })
+  assert.equal((await stat(path)).mode & 0o777, 0o600)
 })

@@ -6,10 +6,14 @@ import { resolveWriteTarget } from './resolveWriteTarget'
 /**
  * Replaces a file in one step, so an interrupted run leaves the old contents
  * and never half of the new ones. A linked file is replaced where the link
- * points, and an existing file keeps its mode; a new one is private, because
- * the client configs written here can hold resolved secrets.
+ * points, and an existing file keeps the part of its mode that `allowedMode`
+ * lets through; a new one is private.
  */
-export const writeFileAtomically = async (path: string, contents: string) => {
+export const writeFileAtomically = async (
+  path: string,
+  contents: string,
+  allowedMode = 0o777,
+) => {
   const { target, mode } = await resolveWriteTarget(path)
   await mkdir(dirname(target), { recursive: true })
   const temporary = join(dirname(target), `.${randomUUID()}.machine.tmp`)
@@ -22,7 +26,7 @@ export const writeFileAtomically = async (path: string, contents: string) => {
     } finally {
       await handle.close()
     }
-    await chmod(temporary, mode)
+    await chmod(temporary, mode & allowedMode)
     await rename(temporary, target)
   } catch (error) {
     await rm(temporary, { force: true })

@@ -15,5 +15,6 @@ export const writeCodexConfig = async ({
   )
   const sections = [body, toml.trim()].filter((section) => section !== '')
 
-  await writeFileAtomically(path, `${sections.join('\n\n')}\n`)
+  // Codex expands no variables, so this file holds the secret values.
+  await writeFileAtomically(path, `${sections.join('\n\n')}\n`, 0o700)
 }
