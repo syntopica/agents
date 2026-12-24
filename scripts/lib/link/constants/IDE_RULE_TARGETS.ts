@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { findIde } from '../operations/findIde'
 import type { RuleTarget } from '../types/RuleTarget'
+import { CODEX_HOME } from './CODEX_HOME'
 import { HOME } from './HOME'
 import { ROOT } from './ROOT'
 
@@ -47,7 +48,7 @@ export const IDE_RULE_TARGETS: RuleTarget[] = [
           'rules',
           'default.rules',
         ),
-        target: path.join(HOME, '.codex', 'rules', 'default.rules'),
+        target: path.join(CODEX_HOME, 'rules', 'default.rules'),
         method: 'copy',
       },
     ],

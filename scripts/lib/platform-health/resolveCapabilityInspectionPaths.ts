@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { resolveCodexHome } from '../codex-state/resolveCodexHome'
 import { CANONICAL_HOOKS_DIR } from '../link/constants/CANONICAL_HOOKS_DIR'
 import { CANONICAL_SKILLS_DIR } from '../link/constants/CANONICAL_SKILLS_DIR'
 import { IDE_REGISTRY } from '../link/constants/IDE_REGISTRY'
@@ -28,7 +29,7 @@ export const resolveCapabilityInspectionPaths = (
     : ide?.skillsDir
   const mcpConfigs: Record<string, string> = {
     claude: join(home, '.claude.json'),
-    codex: join(home, '.codex', 'config.toml'),
+    codex: join(resolveCodexHome(env, home), 'config.toml'),
     'gemini-cli': join(home, '.gemini', 'settings.json'),
     antigravity: join(home, '.gemini', 'settings.json'),
     cursor: join(home, '.cursor', 'mcp.json'),

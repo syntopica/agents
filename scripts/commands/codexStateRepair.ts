@@ -6,11 +6,11 @@ import { isCodexActive } from '../lib/codex-state/isCodexActive'
 import { quarantineMalformedSessions } from '../lib/codex-state/quarantineMalformedSessions'
 import { readCodexLoginStatus } from '../lib/codex-state/readCodexLoginStatus'
 import { rebuildDerivedDatabase } from '../lib/codex-state/rebuildDerivedDatabase'
+import { resolveCodexHome } from '../lib/codex-state/resolveCodexHome'
 import { createRunId } from '../lib/machine/runs/createRunId'
 
 export const main = async () => {
-  const home = homedir()
-  const codexDir = join(home, '.codex')
+  const codexDir = resolveCodexHome(process.env, homedir())
   const report = await inspectCodexState(codexDir)
   const corruptDerived = report.databases.some(
     ({ path, status }) =>
@@ -45,6 +45,9 @@ export const main = async () => {
     runId,
     databaseNames: corruptDerived ? ['memories_1.sqlite'] : [],
   })
+  const restoreCommand = `pnpm run codex:restore -- --run "${snapshot.snapshotDir}" --apply`
+  // Said before anything moves: a move that fails ends the command here.
+  console.error(`to undo this repair: ${restoreCommand}`)
   const database = await rebuildDerivedDatabase({
     codexDir,
     snapshotDir: snapshot.snapshotDir,
@@ -54,7 +57,6 @@ export const main = async () => {
     snapshotDir: snapshot.snapshotDir,
     findings: report.malformedSessions,
   })
-  const restoreCommand = `pnpm run codex:restore -- --run "${snapshot.snapshotDir}" --apply`
   const ok =
     (database.status === 'quarantined' || database.status === 'not-corrupt') &&
     sessions.status === 'quarantined'

@@ -1,13 +1,13 @@
 import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import { pathExists } from '../lib/codex-state/pathExists'
+import { resolveCodexHome } from '../lib/codex-state/resolveCodexHome'
 import { restoreQuarantine } from '../lib/codex-state/restoreQuarantine'
 import { restoreSessionArchive } from '../lib/codex-state/restoreSessionArchive'
 import { flagValue } from '../lib/machine/cli/flagValue'
 
 export const main = async () => {
-  const home = homedir()
-  const codexDir = join(home, '.codex')
+  const codexDir = resolveCodexHome(process.env, homedir())
   const requestedRun = flagValue(process.argv, '--run')
   if (requestedRun === undefined) {
     console.log(

@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { resolveCodexHome } from '../../codex-state/resolveCodexHome'
 import type { McpTarget } from '../domains/mcp/types/McpTarget'
 import { resolveSecondaryProfileDir } from '../instance/resolveSecondaryProfileDir'
 
@@ -12,7 +13,7 @@ export const resolveTargetPaths = (
     resolveSecondaryProfileDir(env),
     '.claude.json',
   ),
-  codex: join(home, '.codex', 'config.toml'),
+  codex: join(resolveCodexHome(env, home), 'config.toml'),
   gemini: join(home, '.gemini', 'settings.json'),
   cursor: join(home, '.cursor', 'mcp.json'),
 })

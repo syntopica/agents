@@ -1,5 +1,6 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { resolveCodexHome } from '../lib/codex-state/resolveCodexHome'
 import { resolveLearningDir } from '../lib/library/cli/resolveLearningDir'
 import { resolveLibraryDir } from '../lib/library/cli/resolveLibraryDir'
 import { listCodexRollouts } from '../lib/library/learning/listCodexRollouts'
@@ -28,7 +29,7 @@ export const main = async () => {
   const sessionRoots = flagValues(process.argv, '--sessions')
   const roots =
     sessionRoots.length === 0
-      ? [join(home, '.codex', 'sessions')]
+      ? [join(resolveCodexHome(process.env, home), 'sessions')]
       : sessionRoots
   const files = [
     ...new Set(

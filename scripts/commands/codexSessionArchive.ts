@@ -3,12 +3,12 @@ import { join } from 'node:path'
 import { applySessionArchive } from '../lib/codex-state/applySessionArchive'
 import { countSessions } from '../lib/codex-state/countSessions'
 import { planSessionArchive } from '../lib/codex-state/planSessionArchive'
+import { resolveCodexHome } from '../lib/codex-state/resolveCodexHome'
 import { flagValue } from '../lib/machine/cli/flagValue'
 import { createRunId } from '../lib/machine/runs/createRunId'
 
 export const main = async () => {
-  const home = homedir()
-  const codexDir = join(home, '.codex')
+  const codexDir = resolveCodexHome(process.env, homedir())
   const retentionDays = Number(
     flagValue(process.argv, '--retention-days') ?? '90',
   )
