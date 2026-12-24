@@ -6,10 +6,11 @@ import { aggregateProcedures } from '../lib/library/learning/aggregateProcedures
 import { chunkRequests } from '../lib/library/learning/chunkRequests'
 import { parseClassifierOutput } from '../lib/library/learning/parseClassifierOutput'
 import { runClassifier } from '../lib/library/learning/runClassifier'
+import { writeProcedureAnchors } from '../lib/library/learning/writeProcedureAnchors'
 import { flagValue } from '../lib/machine/cli/flagValue'
+import { CLASSIFY_BATCH_BYTES } from './constants/CLASSIFY_BATCH_BYTES'
 import type { LibraryClassifyClassified } from './types/LibraryClassifyClassified'
 import type { LibraryClassifyParsed } from './types/LibraryClassifyParsed'
-import type { LibraryClassifyPrevious } from './types/LibraryClassifyPrevious'
 
 export const main = async () => {
   const home = homedir()
@@ -58,23 +59,11 @@ export const main = async () => {
   }
 
   const perBatch = Number(flagValue(process.argv, '--batch') ?? '160')
-  const batches = chunkRequests(requests, perBatch)
+  const batches = chunkRequests(requests, perBatch, CLASSIFY_BATCH_BYTES)
   const batchDir = join(learningDir, 'batches')
   await fs.mkdir(batchDir, { recursive: true })
 
-  const anchorsPath = join(learningDir, 'procedure-anchors.txt')
-  try {
-    const previous = JSON.parse(
-      await fs.readFile(join(learningDir, 'procedures.json'), 'utf8'),
-    ) as LibraryClassifyPrevious[]
-    const anchors = previous
-      .map((item) => item.name)
-      .filter((name): name is string => typeof name === 'string')
-      .slice(0, 100)
-    await fs.writeFile(anchorsPath, `${anchors.join('\n')}\n`)
-  } catch {
-    await fs.writeFile(anchorsPath, '')
-  }
+  const anchorsPath = await writeProcedureAnchors(learningDir)
 
   const classified: LibraryClassifyClassified[] = []
   let failed = 0
@@ -94,6 +83,12 @@ export const main = async () => {
     }
 
     classified.push(...parsed)
+  }
+
+  if (classified.length === 0) {
+    console.error('nothing was classified; procedures.json was left as it is')
+    process.exitCode = 1
+    return
   }
 
   const procedures = aggregateProcedures(

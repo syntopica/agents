@@ -33,9 +33,20 @@ void test('the busiest procedure comes first', () => {
 })
 
 void test('requests are split into batches of the requested size', () => {
-  assert.deepEqual(chunkRequests(['a', 'b', 'c'], 2), [['a', 'b'], ['c']])
+  assert.deepEqual(chunkRequests(['a', 'b', 'c'], 2, 100), [['a', 'b'], ['c']])
 })
 
 void test('a batch size below one keeps everything in a single batch', () => {
-  assert.deepEqual(chunkRequests(['a', 'b'], 0), [['a', 'b']])
+  assert.deepEqual(chunkRequests(['a', 'b'], 0, 100), [['a', 'b']])
+})
+
+void test('a batch is closed before it passes the byte limit', () => {
+  assert.deepEqual(chunkRequests(['aaa', 'bbb', 'ccc'], 160, 8), [
+    ['aaa', 'bbb'],
+    ['ccc'],
+  ])
+})
+
+void test('a request larger than a batch is cut between characters', () => {
+  assert.deepEqual(chunkRequests(['ññññ', 'b'], 160, 6), [['ññ'], ['b']])
 })
