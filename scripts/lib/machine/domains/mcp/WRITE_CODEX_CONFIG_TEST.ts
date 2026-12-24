@@ -280,3 +280,30 @@ void test('the keys a user set in a server table survive when the server changes
     `[mcp_servers.a]\n${kept.replace('cwd = "/work"\n', '')}url = "https://example.com/mcp"\n`,
   )
 })
+
+void test('a sign-in key stays with its host and is not sent to another', async () => {
+  const path = await createTempConfigFile(
+    'config.toml',
+    [
+      '[mcp_servers.a]',
+      'url = "https://one.example/mcp"',
+      'bearer_token_env_var = "ONE_TOKEN"',
+      'enabled = false',
+      '',
+    ].join('\n'),
+  )
+  const moveTo = async (url: string) => {
+    await writeCodexConfig({
+      path,
+      toml: `[mcp_servers.a]\nurl = "${url}"`,
+      ownedNames: ['a'],
+      renderedNames: ['a'],
+    })
+    return readFile(path, 'utf8')
+  }
+
+  assert.match(await moveTo('https://one.example/v2'), /"ONE_TOKEN"/u)
+  const moved = await moveTo('https://two.example/mcp')
+  assert.doesNotMatch(moved, /ONE_TOKEN/u)
+  assert.match(moved, /enabled = false/u)
+})
