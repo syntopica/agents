@@ -1,11 +1,11 @@
-import { readJsonRecord } from './readJsonRecord'
+import { readExistingJson } from '../../files/readExistingJson'
 import { toInstalledPlugin } from './toInstalledPlugin'
 import type { InstalledPlugin } from './types/InstalledPlugin'
 
 export const readInstalledPlugins = async (
   path: string,
 ): Promise<InstalledPlugin[]> => {
-  const parsed = await readJsonRecord(path)
+  const parsed = await readExistingJson(path)
   const plugins = parsed['plugins']
 
   if (typeof plugins !== 'object' || plugins === null) {

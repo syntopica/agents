@@ -1,4 +1,5 @@
 import { dirname } from 'node:path'
+import { toMarketplaceArgument } from './toMarketplaceArgument'
 import type { PluginChange } from './types/PluginChange'
 import type { PluginCommand } from './types/PluginCommand'
 import type { PluginsPaths } from './types/PluginsPaths'
@@ -8,11 +9,28 @@ import type { PluginsPaths } from './types/PluginsPaths'
  * owns the cache and marketplace state, so apply never edits those files by
  * hand. A pin returns undefined: the CLI cannot install a specific version, so
  * version drift stays a manual action.
+ *
+ * The default profile (~/.claude.json) runs with CLAUDE_CONFIG_DIR unset:
+ * pinning it to ~/.claude starts a third, empty profile, and inheriting it
+ * would install into the profile that started this command.
  */
 export const toPluginCommand = (
   change: PluginChange,
   paths: PluginsPaths,
 ): PluginCommand | undefined => {
+  if (change.operation === 'add-marketplace') {
+    return {
+      argv: [
+        'claude',
+        'plugin',
+        'marketplace',
+        'add',
+        toMarketplaceArgument(change.detail),
+      ],
+      env: { CLAUDE_CONFIG_DIR: undefined },
+    }
+  }
+
   if (change.operation === 'install') {
     return {
       argv: [
@@ -24,12 +42,14 @@ export const toPluginCommand = (
         '--yes',
         change.id,
       ],
+      env: { CLAUDE_CONFIG_DIR: undefined },
     }
   }
 
   if (change.operation === 'remove') {
     return {
       argv: ['claude', 'plugin', 'uninstall', '--scope', 'user', change.id],
+      env: { CLAUDE_CONFIG_DIR: undefined },
     }
   }
 
@@ -47,8 +67,6 @@ export const toPluginCommand = (
         'user',
         change.id,
       ],
-      // Personal is the default profile (~/.claude.json): unset the variable,
-      // because pinning it to ~/.claude starts a third, empty profile.
       env: {
         CLAUDE_CONFIG_DIR:
           change.profile === 'claude-personal'

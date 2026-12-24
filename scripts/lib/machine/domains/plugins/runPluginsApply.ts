@@ -1,57 +1,34 @@
 import type { DomainResult } from '../../types/DomainResult'
 import { apply } from './apply'
-import { plan } from './plan'
-import { pruneOrphanCacheDirectories } from './pruneOrphanCacheDirectories'
-import { read } from './read'
+import { pruneCache } from './pruneCache'
+import { readPluginsPlan } from './readPluginsPlan'
 import { toPluginsApplyStatus } from './toPluginsApplyStatus'
 import type { RunPluginsApplyInput } from './types/RunPluginsApplyInput'
 
-/**
- * Converges the plugin tree and reports the domain result. A missing manifest
- * is skipped rather than failed: the values live in the private dotfiles repo,
- * so a public checkout legitimately has none.
- */
 export const runPluginsApply = async ({
   parsed,
   paths,
   prune,
   run,
 }: RunPluginsApplyInput): Promise<DomainResult> => {
-  if (parsed === undefined) {
+  const planned = await readPluginsPlan({ parsed, paths })
+
+  if (!planned.ok) {
     return {
       domain: 'plugins',
-      status: 'skipped',
+      status: planned.status,
       changes: 0,
-      messages: ['no plugins.json in the instance directory'],
+      messages: planned.messages,
     }
   }
 
-  if (!parsed.ok) {
-    return {
-      domain: 'plugins',
-      status: 'failed',
-      changes: 0,
-      messages: parsed.errors,
-    }
-  }
-
-  const state = await read(paths)
-  const result = await apply({
-    changes: plan({ manifest: parsed.manifest, state }),
-    paths,
-    run,
-  })
-  const pruned = prune
-    ? await pruneOrphanCacheDirectories({
-        cacheDir: paths.cache,
-        marketplaces: state.marketplaces,
-      })
-    : []
+  const result = await apply({ changes: planned.changes, paths, run })
+  const cache = prune ? await pruneCache(paths) : { pruned: 0, messages: [] }
 
   return {
     domain: 'plugins',
-    status: toPluginsApplyStatus({ result, pruned: pruned.length }),
-    changes: result.applied.length + pruned.length,
+    status: toPluginsApplyStatus({ result, pruned: cache.pruned }),
+    changes: result.applied.length + cache.pruned,
     messages: [
       ...result.applied.map(
         (change) => `${change.operation} ${change.id} (${change.detail})`,
@@ -63,9 +40,7 @@ export const runPluginsApply = async ({
       ...result.failed.map(
         ({ change, error }) => `failed ${change.id}: ${error}`,
       ),
-      ...(pruned.length === 0
-        ? []
-        : [`pruned ${String(pruned.length)} orphan cache directories`]),
+      ...cache.messages,
     ],
   }
 }

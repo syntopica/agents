@@ -1,7 +1,7 @@
 import type { PluginsManifestParseResult } from './PluginsManifestParseResult'
-import type { PluginsState } from './PluginsState'
+import type { PluginsPaths } from './PluginsPaths'
 
-export interface ToPluginsDomainResultInput {
+export interface ReadPluginsPlanInput {
   parsed: PluginsManifestParseResult | undefined
-  state: PluginsState
+  paths: PluginsPaths
 }

@@ -9,9 +9,10 @@ export const planEnablement = ({
 }: PlanEnablementInput): PluginChange[] =>
   PLUGIN_PROFILES.flatMap((profile) => {
     const current = toEnablement(state.enabledByProfile[profile], plugin.id)
-    const wanted = plugin.enabled[profile] ? 'enabled' : 'disabled'
 
-    return current === wanted
+    // A plugin a profile does not name is off there, and the CLI refuses to
+    // disable it again.
+    return (current === 'enabled') === plugin.enabled[profile]
       ? []
       : [
           {

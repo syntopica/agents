@@ -38,7 +38,48 @@ void test('install and remove shell out to the claude CLI on the shared tree', a
     'user',
     'old@busirocket',
   ])
-  assert.equal(calls.at(0)?.env, undefined)
+  // Never the profile that happens to have started this command.
+  assert.deepEqual(calls.at(0)?.env, { CLAUDE_CONFIG_DIR: undefined })
+  assert.deepEqual(calls.at(1)?.env, { CLAUDE_CONFIG_DIR: undefined })
+})
+
+void test('a captured marketplace source is added in the form the CLI takes', async () => {
+  const { calls, run } = createRecordingRunner()
+  const sources = [
+    'github:owner/repo',
+    'git:https://example.com/plugins.git',
+    'directory:/opt/marketplace',
+    'https://example.com/marketplace.json',
+    'owner/repo',
+  ]
+
+  await apply({
+    changes: sources.map((detail) => ({
+      operation: 'add-marketplace',
+      id: 'declared',
+      detail,
+    })),
+    paths: createPluginsPaths('/home/u'),
+    run,
+  })
+
+  assert.deepEqual(calls.at(0)?.argv, [
+    'claude',
+    'plugin',
+    'marketplace',
+    'add',
+    'owner/repo',
+  ])
+  assert.deepEqual(
+    calls.map(({ argv }) => argv.at(-1)),
+    [
+      'owner/repo',
+      'https://example.com/plugins.git',
+      '/opt/marketplace',
+      'https://example.com/marketplace.json',
+      'owner/repo',
+    ],
+  )
 })
 
 void test("enablement targets the profile's config directory", async () => {

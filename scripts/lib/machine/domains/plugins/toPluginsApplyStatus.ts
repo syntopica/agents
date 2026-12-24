@@ -9,5 +9,8 @@ export const toPluginsApplyStatus = ({
     return 'failed'
   }
 
-  return result.applied.length + pruned === 0 ? 'converged' : 'changed'
+  // A manual change is drift that is still there, as the diff reports it.
+  return result.applied.length + result.manual.length + pruned === 0
+    ? 'converged'
+    : 'changed'
 }

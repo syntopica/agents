@@ -79,14 +79,14 @@ void test('an entry without an install path is dropped rather than half-recorded
   )
 })
 
-void test('a corrupt installed file reads as empty instead of throwing', async () => {
+void test('a corrupt installed file is an error, not an empty machine', async () => {
   const home = await createTempPluginsHome({
     'installed_plugins.json': '{ not json',
   })
 
-  assert.deepEqual(
-    await readInstalledPlugins(join(home, 'installed_plugins.json')),
-    [],
+  await assert.rejects(
+    readInstalledPlugins(join(home, 'installed_plugins.json')),
+    /installed_plugins\.json is not a valid JSON object/u,
   )
 })
 

@@ -1,17 +1,19 @@
-import { readJsonRecord } from './readJsonRecord'
+import { isRecord } from '../../../guidance/isRecord'
+import { readExistingJson } from '../../files/readExistingJson'
 import { toMarketplaceSource } from './toMarketplaceSource'
 import type { PluginMarketplaceEntry } from './types/PluginMarketplaceEntry'
 
 export const readMarketplaces = async (
   path: string,
 ): Promise<PluginMarketplaceEntry[]> => {
-  const parsed = await readJsonRecord(path)
+  const parsed = await readExistingJson(path)
 
   return Object.entries(parsed)
-    .filter(([, value]) => typeof value === 'object' && value !== null)
     .map(([name, value]) => ({
       name,
-      source: toMarketplaceSource((value as Record<string, unknown>)['source']),
+      source: toMarketplaceSource(
+        isRecord(value) ? value['source'] : undefined,
+      ),
     }))
     .sort((left, right) => left.name.localeCompare(right.name))
 }

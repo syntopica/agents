@@ -1,5 +1,7 @@
-import { join } from 'node:path'
-import { resolveSecondaryProfileDir } from '../instance/resolveSecondaryProfileDir'
+import { dirname, join } from 'node:path'
+import { PLUGIN_PROFILES } from '../domains/plugins/PLUGIN_PROFILES'
+import { resolveClaudeSettingsPaths } from './resolveClaudeSettingsPaths'
+import { resolveTargetPaths } from './resolveTargetPaths'
 
 /**
  * User-level files that can name a plugin cache path. `settings.local.json`
@@ -11,9 +13,13 @@ import { resolveSecondaryProfileDir } from '../instance/resolveSecondaryProfileD
 export const resolvePluginReferenceFiles = (
   home: string,
   env: NodeJS.ProcessEnv,
-): string[] =>
-  ['.claude', resolveSecondaryProfileDir(env)].flatMap((profile) => [
-    join(home, profile, 'settings.json'),
-    join(home, profile, 'settings.local.json'),
-    join(home, profile, '.claude.json'),
+): string[] => {
+  const settings = resolveClaudeSettingsPaths(home, env)
+  const state = resolveTargetPaths(home, env)
+
+  return PLUGIN_PROFILES.flatMap((profile) => [
+    settings[profile],
+    join(dirname(settings[profile]), 'settings.local.json'),
+    state[profile],
   ])
+}

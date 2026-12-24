@@ -19,8 +19,7 @@ import { planCapabilityLinks } from '../lib/machine/domains/capabilities/planCap
 import { applySelectedMcp } from '../lib/machine/domains/mcp/applySelectedMcp'
 import { preview } from '../lib/machine/domains/mcp/preview'
 import { toMcpDomainResult } from '../lib/machine/domains/mcp/toMcpDomainResult'
-import { read as readPlugins } from '../lib/machine/domains/plugins/read'
-import { toPluginsDomainResult } from '../lib/machine/domains/plugins/toPluginsDomainResult'
+import { runPluginsDiff } from '../lib/machine/domains/plugins/runPluginsDiff'
 import { planClaudeSettings } from '../lib/machine/domains/security/planClaudeSettings'
 import { readClaudeSettings } from '../lib/machine/domains/security/readClaudeSettings'
 import { read as readServices } from '../lib/machine/domains/services/read'
@@ -107,9 +106,11 @@ export const main = async () => {
   const capabilityChanges = capabilityPlans.flatMap(({ target, changes }) =>
     changes.map((change) => ({ ...change, id: target.id })),
   )
-  const plugins = toPluginsDomainResult({
-    parsed: await loadPluginsManifest(instanceDir),
-    state: await readPlugins(resolvePluginsPaths(home, process.env)),
+  const plugins = await runPluginsDiff({
+    parsed: selection.domains.includes('plugins')
+      ? await loadPluginsManifest(instanceDir)
+      : undefined,
+    paths: resolvePluginsPaths(home, process.env),
   })
 
   const servicesPaths = resolveServicesPaths({

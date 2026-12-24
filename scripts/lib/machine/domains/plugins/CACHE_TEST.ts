@@ -10,6 +10,7 @@ import {
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import test from 'node:test'
+import { resolvePluginReferenceFiles } from '../../cli/resolvePluginReferenceFiles'
 import { findOrphanCacheDirectories } from './findOrphanCacheDirectories'
 import { findStaleCacheEntries } from './findStaleCacheEntries'
 import { createTempCacheDirectory } from './fixtures/createTempCacheDirectory'
@@ -177,5 +178,30 @@ void test('a cache version a settings file points at is not stale', async () => 
     )
   } finally {
     await rm(root, { recursive: true, force: true })
+  }
+})
+
+void test('a cache version named only in the default profile state file is referenced', async () => {
+  const home = await realpath(
+    await mkdtemp(join(tmpdir(), 'rocket-agents-cache-home-')),
+  )
+  try {
+    const cacheDir = join(home, '.claude', 'plugins', 'cache')
+    const referenced = join(cacheDir, 'market', 'server', '2.0.0')
+    await mkdir(referenced, { recursive: true })
+    await writeFile(
+      join(home, '.claude.json'),
+      JSON.stringify({ mcpServers: { x: { command: `${referenced}/run` } } }),
+    )
+
+    assert.deepEqual(
+      await readSettingsReferencedCachePaths({
+        settingsFiles: resolvePluginReferenceFiles(home, {}),
+        cacheDirs: [cacheDir],
+      }),
+      [referenced],
+    )
+  } finally {
+    await rm(home, { recursive: true, force: true })
   }
 })
