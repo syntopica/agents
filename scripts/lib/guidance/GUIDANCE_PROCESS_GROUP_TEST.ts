@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { setTimeout } from 'node:timers/promises'
+import { findProcessByMarker } from './fixtures/findProcessByMarker'
 import { killReconciliationFixtureProcess } from './fixtures/killReconciliationFixtureProcess'
 import { runReconciliationAgent } from './runReconciliationAgent'
 import type { GuidancePolicy } from './types/GuidancePolicy'
@@ -14,18 +14,23 @@ void test('reconciliation cleans its owned descendants on success, timeout, over
   t.after(() => rm(root, { recursive: true, force: true }))
   for (const mode of ['success', 'timeout', 'stdout', 'stderr', 'failure']) {
     const script = join(root, `${mode}.mjs`)
+    // The agent acts only once the test has seen its descendant.
+    const observedPath = `${root}/${mode}-observed`
     const marker = `${root}/${mode}-descendant`
     await writeFile(
       script,
       `import {spawn} from 'node:child_process';
-const child=spawn(process.execPath,['-e',"process.on('SIGTERM',()=>{});setInterval(()=>{},1000)",${JSON.stringify(marker)}],{stdio:'inherit'});
+import {existsSync} from 'node:fs';
+const child=spawn(process.execPath,['-e',"process.on('SIGTERM',()=>{});setInterval(()=>{},1000);process.send('ready')",${JSON.stringify(marker)}],{stdio:['inherit','inherit','inherit','ipc']});
 process.stdin.resume();
-setTimeout(()=>{
+child.once('message',()=>{const wait=setInterval(()=>{
+ if (!existsSync(${JSON.stringify(observedPath)})) return;
+ clearInterval(wait);
  if (${JSON.stringify(mode)}==='success') { console.log(JSON.stringify({pid:child.pid,scratch:process.env.TMPDIR}));process.exit(0); }
  if (${JSON.stringify(mode)}==='failure') process.exit(7);
  if (${JSON.stringify(mode)}==='stdout') process.stdout.write('x'.repeat(20000));
  if (${JSON.stringify(mode)}==='stderr') process.stderr.write('x'.repeat(20000));
-},300);
+},25)});
 setInterval(()=>{},1000);
 `,
     )
@@ -36,27 +41,27 @@ setInterval(()=>{},1000);
       maxOutputBytes: 10_000,
       agentCommand: [process.execPath, script],
       // Generous under load: only the timeout mode should ever hit the limit.
-      timeoutMs: mode === 'timeout' ? 4_000 : 15_000,
+      timeoutMs: mode === 'timeout' ? 10_000 : 120_000,
     }
     const operation = runReconciliationAgent(policy, '{}')
     const observed = operation.then(
       (result: unknown) => ({ ok: true, result }),
       (error: unknown) => ({ ok: false, error }),
     )
+    const run = { settled: false }
+    void observed.then(() => {
+      run.settled = true
+    })
     let pid: number | undefined
-    for (let attempt = 0; attempt < 120 && pid === undefined; attempt += 1) {
-      const row = execFileSync('/bin/ps', ['-axo', 'pid=,command='], {
-        encoding: 'utf8',
-      })
-        .split('\n')
-        .find((line) => line.trimEnd().endsWith(marker))
-      if (row !== undefined) pid = Number(row.trim().split(/\s/u)[0])
-      else await setTimeout(25)
+    while (pid === undefined && !run.settled) {
+      pid = findProcessByMarker(marker)
+      await setTimeout(25)
     }
     assert.ok(
       pid,
       `fixture descendant observed for ${mode}: ${JSON.stringify(await (pid === undefined ? observed : undefined))}`,
     )
+    await writeFile(observedPath, '')
     try {
       const outcome = await observed
       assert.equal(outcome.ok, mode === 'success', mode)

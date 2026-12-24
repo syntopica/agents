@@ -11,7 +11,8 @@ export const terminateReconciliationProcessGroup = async (
   if (!signalReconciliationProcessGroup(groupId, 'SIGTERM')) return
   await setTimeout(250)
   signalReconciliationProcessGroup(groupId, 'SIGKILL')
-  for (let attempt = 0; attempt < 20; attempt += 1) {
+  // Returns as soon as the group is gone; a loaded machine needs the seconds.
+  for (let attempt = 0; attempt < 400; attempt += 1) {
     if (!signalReconciliationProcessGroup(groupId, 0)) return
     await setTimeout(25)
   }

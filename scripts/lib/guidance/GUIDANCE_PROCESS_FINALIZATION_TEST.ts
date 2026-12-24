@@ -12,8 +12,15 @@ void test('failed group termination closes every owned pipe and hides native det
     code: 'EPERM',
   })
   await assert.rejects(
-    finalizeReconciliationProcess(child, Promise.reject(nativeFailure)),
-    { message: 'agent process group cleanup could not be confirmed' },
+    finalizeReconciliationProcess(
+      child,
+      Promise.reject(nativeFailure),
+      new Error('agent exited with code 7'),
+    ),
+    {
+      message:
+        'agent process group cleanup could not be confirmed (EPERM); agent exited with code 7',
+    },
   )
   assert.equal(stdin.destroyed, true)
   assert.equal(stdout.destroyed, true)

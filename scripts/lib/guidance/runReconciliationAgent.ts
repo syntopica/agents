@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { createSandboxCommand } from './createSandboxCommand'
 import { finalizeReconciliationProcess } from './finalizeReconciliationProcess'
 import { readSafeAgentDiagnostic } from './readSafeAgentDiagnostic'
+import { runInterruptible } from './runInterruptible'
 import { stageAgentBootstrapFiles } from './stageAgentBootstrapFiles'
 import { terminateReconciliationProcessGroup } from './terminateReconciliationProcessGroup'
 import type { GuidancePolicy } from './types/GuidancePolicy'
@@ -14,18 +15,20 @@ export const runReconciliationAgent = async (
   prompt: string,
   readDenyRoot?: string,
 ): Promise<unknown> =>
-  await (async () => {
+  await runInterruptible(async (interruption) => {
     const scratchDir = await realpath(
       await mkdtemp(join(tmpdir(), 'guidance-agent-')),
     )
     let child: ChildProcessWithoutNullStreams | undefined
     let termination: Promise<void> | undefined
     let timer: ReturnType<typeof setTimeout> | undefined
+    let failure: Error | undefined
     try {
       const bootstrapDir = await stageAgentBootstrapFiles(
         policy.agentBootstrapFiles ?? [],
         scratchDir,
       )
+      interruption.throwIfAborted()
       return await new Promise((resolve, reject) => {
         const [command, ...args] = policy.agentCommand
         if (command === undefined) {
@@ -67,6 +70,9 @@ export const runReconciliationAgent = async (
         const errorChunks: Buffer[] = []
         let bytes = 0
         let errorBytes = 0
+        interruption.addEventListener('abort', () => {
+          reject(interruption.reason as Error)
+        })
         timer = setTimeout(() => {
           reject(new Error('agent exceeded configured timeout'))
         }, policy.timeoutMs)
@@ -86,10 +92,13 @@ export const runReconciliationAgent = async (
         child.stdin.on('error', () => {
           reject(new Error('agent input closed unexpectedly'))
         })
-        child.once('exit', () => {
+        child.once('exit', (code) => {
           if (child !== undefined)
             termination ??= terminateReconciliationProcessGroup(child)
-          termination?.catch(reject)
+          // A survivor can hold the pipes open, so 'close' may never come.
+          termination?.catch(() => {
+            reject(new Error(`agent exited with code ${String(code)}`))
+          })
         })
         child.on('close', (code) => {
           clearTimeout(timer)
@@ -122,13 +131,16 @@ export const runReconciliationAgent = async (
         })
         child.stdin.end(prompt)
       })
+    } catch (error) {
+      if (error instanceof Error) failure = error
+      throw error
     } finally {
       clearTimeout(timer)
       if (child !== undefined) {
         termination ??= terminateReconciliationProcessGroup(child)
-        await finalizeReconciliationProcess(child, termination)
+        await finalizeReconciliationProcess(child, termination, failure)
       }
       // Preserve private scratch if termination cannot confirm the group stopped.
       await rm(scratchDir, { recursive: true, force: true })
     }
-  })()
+  })
