@@ -1,24 +1,16 @@
-import { spawn } from 'node:child_process'
+import { runBoundedCommand } from '../process/runBoundedCommand'
+import { MCP_LIST_TIMEOUT_MS } from './constants/MCP_LIST_TIMEOUT_MS'
 
-export const runCodexMcpList = (
+export const runCodexMcpList = async (
   executable = 'codex',
-  spawnCodex: typeof spawn = spawn,
-): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const child = spawnCodex(executable, ['mcp', 'list', '--json'], {
-      shell: false,
-    })
-    let output = ''
-    child.stdout.on('data', (chunk: Buffer) => {
-      output = `${output}${chunk.toString()}`.slice(-65_536)
-    })
-    child.stderr.resume()
-    child.on('error', reject)
-    child.on('close', (code) => {
-      if (code === 0) {
-        resolve(output)
-        return
-      }
-      reject(new Error('Codex MCP list failed'))
-    })
+  timeoutMs = MCP_LIST_TIMEOUT_MS,
+): Promise<string> => {
+  const { stdout, exitCode } = await runBoundedCommand({
+    command: executable,
+    args: ['mcp', 'list', '--json'],
+    env: process.env,
+    timeoutMs,
   })
+  if (exitCode !== 0) throw new Error('Codex MCP list failed')
+  return stdout
+}

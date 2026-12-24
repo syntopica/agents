@@ -1,4 +1,5 @@
-import { spawn } from 'node:child_process'
+import { runBoundedCommand } from '../process/runBoundedCommand'
+import { MCP_LIST_TIMEOUT_MS } from './constants/MCP_LIST_TIMEOUT_MS'
 import { toProfileEnv } from './toProfileEnv'
 
 /**
@@ -8,23 +9,18 @@ import { toProfileEnv } from './toProfileEnv'
  * the secondary profile's servers and reported them as claude-personal's, so personal-only
  * connectors read as missing.
  */
-export const runClaudeMcpList = (
+export const runClaudeMcpList = async (
   profile: 'claude-personal' | 'claude-secondary',
   home: string,
   executable = 'claude',
-): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const env = toProfileEnv(profile, home, process.env)
-    const child = spawn(executable, ['mcp', 'list'], { env, shell: false })
-    let output = ''
-    child.stdout.on('data', (chunk: Buffer) => {
-      output = `${output}${chunk.toString()}`.slice(-65_536)
-    })
-    child.stderr.on('data', (chunk: Buffer) => {
-      output = `${output}${chunk.toString()}`.slice(-65_536)
-    })
-    child.on('error', reject)
-    child.on('close', () => {
-      resolve(output)
-    })
+  timeoutMs = MCP_LIST_TIMEOUT_MS,
+): Promise<string> => {
+  const { output, timedOut } = await runBoundedCommand({
+    command: executable,
+    args: ['mcp', 'list'],
+    env: toProfileEnv(profile, home, process.env),
+    timeoutMs,
   })
+  if (timedOut) throw new Error('Claude MCP list timed out')
+  return output
+}
