@@ -66,7 +66,7 @@ IMAGE_SRCS = (
     '.filter(i => i.naturalWidth > 300 && i.src.startsWith("blob:")'
     f' && !{IS_ATTACHMENT}(i)).map(i => i.src))])'
 )
-# Images delivered as file cards ("Vexa-Halcon.png") instead of inline ones: only
+# Images delivered as file cards ("Product-Concept.png") instead of inline ones: only
 # the preview panel holds the pixels, as a data URL (2026-12-22, when the run
 # reported one mockup, a blank background, and the three real ones were cards).
 CARD_LABEL = "Abrir vista previa de "
@@ -238,8 +238,8 @@ def main() -> None:
         )
     prompt = (run_dir / "prompt.md").read_text()
 
-    # The `default` profile lost its ChatGPT login on 2026-10-18; the session
-    # now lives in the `pxpotion` profile, so the profile is chosen per run.
+    # The ChatGPT login moves between profiles (2026-10-18), so the profile is
+    # chosen per run.
     profile = os.environ.get("CHATGPT_ORCA_PROFILE")
     create = ["tab", "create", "--url", "https://chatgpt.com/"]
     page = orca(*create, *(["--profile", profile] if profile else []))["browserPageId"]
