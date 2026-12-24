@@ -28,7 +28,8 @@ that separation until their supported compiler APIs agree.
 Edit rules under `src/rules/`. Keep skill definitions and resources under
 `src/skills/`, and update `src/skills/skill-rules.map.json` when references
 change. Build before checking generated output. The tracked `llms.txt` catalog
-is generated with `pnpm run skills:llms` and includes only engine-owned skills.
+is generated from `src/skills/` with `pnpm run skills:llms`; run it after adding
+or describing a skill.
 
 Preserve workflow requirements, safety boundaries, stopping conditions, and
 measured corrective examples when editing instructions. Privacy edits anonymize
