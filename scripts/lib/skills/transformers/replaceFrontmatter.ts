@@ -9,5 +9,9 @@ export const replaceFrontmatter = (
     return `---\n${nextFrontmatter}\n---\n\n${content.trimStart()}`
   }
 
-  return content.replace(FRONTMATTER_RE, `---\n${nextFrontmatter}\n---`)
+  return content.replace(
+    FRONTMATTER_RE,
+    // A function, because a string would expand `$&` and `$1` inside it.
+    () => `---\n${nextFrontmatter}\n---`,
+  )
 }
