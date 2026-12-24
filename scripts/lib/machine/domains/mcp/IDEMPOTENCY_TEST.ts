@@ -6,8 +6,7 @@ import { createTempTargetPaths } from './fixtures/createTempTargetPaths'
 import { EMPTY_OWNED } from './fixtures/EMPTY_OWNED'
 import { loadCanonicalManifest } from './fixtures/loadCanonicalManifest'
 import { TEST_ENV } from './fixtures/TEST_ENV'
-import { plan } from './plan'
-import { read } from './read'
+import { preview } from './preview'
 import type { McpIdempotencyClaudeConfig } from './types/McpIdempotencyClaudeConfig'
 import type { McpManifest } from './types/McpManifest'
 
@@ -38,9 +37,9 @@ void test('a second apply changes nothing', async () => {
   assert.equal(await readFile(paths['claude-personal'], 'utf8'), afterFirst)
   assert.equal(await readFile(paths.codex, 'utf8'), afterFirstCodex)
 
-  const changes = plan({
+  const { changes } = await preview({
     manifest,
-    state: await read(paths),
+    paths,
     owned: second.owned,
     env: TEST_ENV,
   })

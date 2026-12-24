@@ -1,8 +1,7 @@
-import type { OwnedRecord } from '../../../ownership/OwnedRecord'
-import type { apply } from '../apply'
+import type { McpApplyResult } from './McpApplyResult'
 
 export interface ApplySelectedMcpInput {
   selected: boolean
-  owned: OwnedRecord
-  run: () => ReturnType<typeof apply>
+  owned: McpApplyResult['owned']
+  run: () => Promise<McpApplyResult>
 }

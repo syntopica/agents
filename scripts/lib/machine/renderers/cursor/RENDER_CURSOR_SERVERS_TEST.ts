@@ -44,6 +44,7 @@ void test('Cursor renders native stdio and remote servers with environment refer
         events: { url: 'https://example.test/sse' },
       },
       missing: [],
+      skipped: [],
     },
   )
 })
@@ -62,5 +63,6 @@ void test('Cursor omits unresolved secret-bearing servers', () => {
   assert.deepEqual(renderCursorServers(manifest, {}), {
     servers: {},
     missing: ['CONTEXT7_API_KEY'],
+    skipped: ['context7'],
   })
 })

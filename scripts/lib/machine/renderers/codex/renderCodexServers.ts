@@ -1,5 +1,7 @@
 import { serverEnvForTarget } from '../../domains/mcp/serverEnvForTarget'
+import { serversForTarget } from '../../domains/mcp/serversForTarget'
 import type { McpManifest } from '../../domains/mcp/types/McpManifest'
+import { renderArgs } from '../claude/renderArgs'
 import { resolveValueMap } from '../claude/resolveValueMap'
 import { renderCodexServer } from './renderCodexServer'
 
@@ -10,21 +12,23 @@ export const renderCodexServers = (
   const blocks: string[] = []
   const missing: string[] = []
   const names: string[] = []
+  const skipped: string[] = []
 
-  for (const [name, server] of Object.entries(manifest.servers)) {
-    if (!server.targets.includes('codex')) {
-      continue
-    }
-
+  for (const [name, server] of serversForTarget(manifest, 'codex')) {
     const envMap = resolveValueMap(serverEnvForTarget(server, 'codex'), env)
-    if (envMap.missing.length > 0) {
-      missing.push(...envMap.missing)
+    const args = renderArgs(server, 'codex', (source) =>
+      resolveValueMap(source, env),
+    )
+    const serverMissing = [...envMap.missing, ...args.missing]
+    if (serverMissing.length > 0) {
+      missing.push(...serverMissing)
+      skipped.push(name)
       continue
     }
 
-    blocks.push(renderCodexServer(name, server, envMap.values))
+    blocks.push(renderCodexServer(name, server, args.args, envMap.values))
     names.push(name)
   }
 
-  return { toml: blocks.join('\n\n'), missing, names }
+  return { toml: blocks.join('\n\n'), missing, names, skipped }
 }

@@ -1,20 +1,19 @@
 import type { McpServer } from '../../domains/mcp/types/McpServer'
-import { toStringArgs } from '../claude/toStringArgs'
+import { expandedCommand } from '../claude/expandedCommand'
 import { escapeTomlString } from './escapeTomlString'
 import { renderCodexHeaderTables } from './renderCodexHeaderTables'
 
 export const renderCodexServer = (
   name: string,
   server: McpServer,
+  args: string[],
   environment: Record<string, string>,
 ) => {
   const lines = [`[mcp_servers.${name}]`]
 
   if (server.transport === 'stdio') {
-    lines.push(`command = ${escapeTomlString(server.command ?? '')}`)
-    const args = toStringArgs(
-      server.args,
-      server.target_overrides?.codex?.args_append ?? [],
+    lines.push(
+      `command = ${escapeTomlString(expandedCommand(server.command) ?? '')}`,
     )
     if (args.length > 0) {
       lines.push(`args = [${args.map(escapeTomlString).join(', ')}]`)

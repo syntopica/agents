@@ -1,16 +1,16 @@
 import { hasSameShape } from './hasSameShape'
 import type { McpChange } from './types/McpChange'
-import type { McpTarget } from './types/McpTarget'
+import type { PlanTargetInput } from './types/PlanTargetInput'
 
-export const planTarget = (
-  target: McpTarget,
-  desired: Record<string, unknown>,
-  actual: Record<string, unknown>,
-  ownedHere: string[],
-) => {
+export const planTarget = ({
+  target,
+  rendered,
+  actual,
+  ownedNames,
+}: PlanTargetInput) => {
   const changes: McpChange[] = []
 
-  for (const [name, value] of Object.entries(desired)) {
+  for (const [name, value] of Object.entries(rendered.servers)) {
     const existing = actual[name]
 
     if (existing === undefined) {
@@ -24,7 +24,11 @@ export const planTarget = (
   }
 
   for (const name of Object.keys(actual)) {
-    if (!(name in desired) && ownedHere.includes(name)) {
+    if (
+      !(name in rendered.servers) &&
+      !rendered.skipped.includes(name) &&
+      ownedNames.includes(name)
+    ) {
       changes.push({ target, name, operation: 'remove' })
     }
   }

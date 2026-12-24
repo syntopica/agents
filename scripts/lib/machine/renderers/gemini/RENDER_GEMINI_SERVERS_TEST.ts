@@ -47,6 +47,7 @@ void test('Gemini renders native stdio, HTTP, SSE, references, headers, and time
       events: { url: 'https://example.test/sse' },
     },
     missing: [],
+    skipped: [],
   })
 })
 
@@ -65,5 +66,6 @@ void test('Gemini omits a server whose referenced secret is unavailable', () => 
   assert.deepEqual(renderGeminiServers(manifest, {}), {
     servers: {},
     missing: ['CONTEXT7_API_KEY'],
+    skipped: ['context7'],
   })
 })

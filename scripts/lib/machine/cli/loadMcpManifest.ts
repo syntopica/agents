@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import { parseMcpManifest } from '../domains/mcp/parseMcpManifest'
 import type { ParseResult } from '../domains/mcp/types/ParseResult'
+import { parseJsonObject } from '../files/parseJsonObject'
 
 export const loadMcpManifest = async (
   instanceDir: string,
@@ -14,12 +15,12 @@ export const loadMcpManifest = async (
     return { ok: false, errors: [`no mcp.json in ${instanceDir}`] }
   }
 
-  try {
-    return parseMcpManifest(JSON.parse(contents) as unknown)
-  } catch {
-    return {
-      ok: false,
-      errors: [`mcp.json in ${instanceDir} is not valid JSON`],
-    }
-  }
+  const raw = parseJsonObject(contents)
+
+  return raw === undefined
+    ? {
+        ok: false,
+        errors: [`mcp.json in ${instanceDir} is not a valid JSON object`],
+      }
+    : parseMcpManifest(raw)
 }

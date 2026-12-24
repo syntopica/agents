@@ -1,5 +1,7 @@
 import { homedir } from 'node:os'
 import { ROOT } from '../constants/ROOT'
+import { assertKnownFlags } from '../lib/machine/cli/assertKnownFlags'
+import { MACHINE_DIFF_FLAGS } from '../lib/machine/cli/constants/MACHINE_DIFF_FLAGS'
 import { flagValue } from '../lib/machine/cli/flagValue'
 import { loadMcpManifest } from '../lib/machine/cli/loadMcpManifest'
 import { loadPluginsManifest } from '../lib/machine/cli/loadPluginsManifest'
@@ -9,12 +11,14 @@ import { resolveCapabilityTargets } from '../lib/machine/cli/resolveCapabilityTa
 import { resolveClaudeSettingsPaths } from '../lib/machine/cli/resolveClaudeSettingsPaths'
 import { resolveOwnedPath } from '../lib/machine/cli/resolveOwnedPath'
 import { resolvePluginsPaths } from '../lib/machine/cli/resolvePluginsPaths'
+import { resolveSelectedDomains } from '../lib/machine/cli/resolveSelectedDomains'
 import { resolveServicesPaths } from '../lib/machine/cli/resolveServicesPaths'
 import { resolveTargetPaths } from '../lib/machine/cli/resolveTargetPaths'
 import { toOwnedByTarget } from '../lib/machine/cli/toOwnedByTarget'
 import { planCapabilityLinks } from '../lib/machine/domains/capabilities/planCapabilityLinks'
-import { plan } from '../lib/machine/domains/mcp/plan'
-import { read } from '../lib/machine/domains/mcp/read'
+import { applySelectedMcp } from '../lib/machine/domains/mcp/applySelectedMcp'
+import { preview } from '../lib/machine/domains/mcp/preview'
+import { toMcpDomainResult } from '../lib/machine/domains/mcp/toMcpDomainResult'
 import { read as readPlugins } from '../lib/machine/domains/plugins/read'
 import { toPluginsDomainResult } from '../lib/machine/domains/plugins/toPluginsDomainResult'
 import { planClaudeSettings } from '../lib/machine/domains/security/planClaudeSettings'
@@ -24,11 +28,16 @@ import { toServicesDomainResult } from '../lib/machine/domains/services/toServic
 import { resolveInstanceDir } from '../lib/machine/instance/resolveInstanceDir'
 import { readOwned } from '../lib/machine/ownership/readOwned'
 import { isMachineProfile } from '../lib/machine/profiles/isMachineProfile'
+import { MACHINE_PROFILES } from '../lib/machine/profiles/MACHINE_PROFILES'
 import { selectProfileDomains } from '../lib/machine/profiles/selectors/selectProfileDomains'
-import { formatRunReport } from '../lib/machine/report/formatters/formatRunReport'
-import type { RunReport } from '../lib/machine/types/RunReport'
+import { printRunReport } from '../lib/machine/report/printRunReport'
+import { toFailedRunReport } from '../lib/machine/report/toFailedRunReport'
+import { toRunReport } from '../lib/machine/report/toRunReport'
+import type { DomainResult } from '../lib/machine/types/DomainResult'
 
 export const main = async () => {
+  assertKnownFlags(process.argv, MACHINE_DIFF_FLAGS)
+
   const home = homedir()
   const asJson = process.argv.includes('--json')
   const flag = flagValue(process.argv, '--instance')
@@ -41,22 +50,25 @@ export const main = async () => {
 
   const requested = flagValue(process.argv, '--profile') ?? 'full'
 
+  const fail = (messages: string[]) => {
+    printRunReport(
+      toFailedRunReport({ runId: 'diff', profile: requested, messages }),
+      asJson,
+    )
+  }
+
   if (!isMachineProfile(requested)) {
-    const report: RunReport = {
-      runId: 'diff',
-      profile: requested,
-      domains: [
-        {
-          domain: 'machine',
-          status: 'failed',
-          changes: 0,
-          messages: [`unknown profile ${requested}; expected full or lite`],
-        },
-      ],
-      ok: false,
-    }
-    console.log(formatRunReport(report, asJson))
-    process.exitCode = 1
+    fail([`unknown profile ${requested}; expected full or lite`])
+    return
+  }
+
+  const selection = resolveSelectedDomains({
+    argv: process.argv,
+    profileDomains: MACHINE_PROFILES[requested],
+  })
+
+  if ('errors' in selection) {
+    fail(selection.errors)
     return
   }
 
@@ -64,20 +76,10 @@ export const main = async () => {
   const security = await loadSecurityManifest(instanceDir)
 
   if (!parsed.ok || !security.ok) {
-    const errors = [
+    fail([
       ...(parsed.ok ? [] : parsed.errors),
       ...(security.ok ? [] : security.errors),
-    ]
-    const report: RunReport = {
-      runId: 'diff',
-      profile: requested,
-      domains: [
-        { domain: 'machine', status: 'failed', changes: 0, messages: errors },
-      ],
-      ok: false,
-    }
-    console.log(formatRunReport(report, asJson))
-    process.exitCode = 1
+    ])
     return
   }
 
@@ -85,11 +87,11 @@ export const main = async () => {
   const claudeSettingsPaths = resolveClaudeSettingsPaths(home, process.env)
   const owned = toOwnedByTarget(await readOwned(resolveOwnedPath(home)))
 
-  const changes = plan({
-    manifest: parsed.manifest,
-    state: await read(paths),
+  const mcp = await applySelectedMcp({
+    selected: selection.domains.includes('mcp'),
     owned,
-    env: process.env,
+    run: async () =>
+      preview({ manifest: parsed.manifest, paths, owned, env: process.env }),
   })
   const securityChanges = planClaudeSettings(
     security.manifest.claude,
@@ -120,43 +122,37 @@ export const main = async () => {
     state: await readServices(servicesPaths),
   })
 
-  const report: RunReport = {
+  const report = toRunReport({
     runId: 'diff',
     profile: requested,
     domains: selectProfileDomains({
       profile: requested,
-      domains: [
-        {
-          domain: 'mcp',
-          status: changes.length === 0 ? 'converged' : 'changed',
-          changes: changes.length,
-          messages: changes.map(
-            (change) =>
-              `${change.operation} ${change.name} on ${change.target}`,
-          ),
-        },
-        {
-          domain: 'security',
-          status: securityChanges.length === 0 ? 'converged' : 'changed',
-          changes: securityChanges.length,
-          messages: securityChanges.map(
-            (change) => `update ${change.key} on ${change.profile}`,
-          ),
-        },
-        {
-          domain: 'capabilities',
-          status: capabilityChanges.length === 0 ? 'converged' : 'changed',
-          changes: capabilityChanges.length,
-          messages: capabilityChanges.map(
-            (change) => `${change.operation} ${change.target} for ${change.id}`,
-          ),
-        },
-        plugins,
-        services,
-      ],
+      domains: (
+        [
+          toMcpDomainResult(mcp),
+          {
+            domain: 'security',
+            status: securityChanges.length === 0 ? 'converged' : 'changed',
+            changes: securityChanges.length,
+            messages: securityChanges.map(
+              (change) => `update ${change.key} on ${change.profile}`,
+            ),
+          },
+          {
+            domain: 'capabilities',
+            status: capabilityChanges.length === 0 ? 'converged' : 'changed',
+            changes: capabilityChanges.length,
+            messages: capabilityChanges.map(
+              (change) =>
+                `${change.operation} ${change.target} for ${change.id}`,
+            ),
+          },
+          plugins,
+          services,
+        ] satisfies DomainResult[]
+      ).filter(({ domain }) => selection.domains.includes(domain)),
     }),
-    ok: true,
-  }
+  })
 
-  console.log(formatRunReport(report, asJson))
+  printRunReport(report, asJson)
 }

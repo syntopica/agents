@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict'
+import { readFile, stat, symlink, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import test from 'node:test'
+import type { OwnedRecord } from '../lib/machine/ownership/OwnedRecord'
+import { createMachineHome } from './fixtures/createMachineHome'
+import { runMachineCommand } from './fixtures/runMachineCommand'
+
+void test('diff, apply and rollback agree on one domain', async () => {
+  const home = await createMachineHome()
+  const mcp = ['--domain', 'mcp']
+
+  const planned = runMachineCommand(home, 'diff', ...mcp)
+  assert.equal(planned.status, 0, planned.stderr)
+  assert.deepEqual(
+    planned.report?.domains.map(({ domain }) => domain),
+    ['mcp'],
+  )
+
+  const applied = runMachineCommand(home, 'apply', ...mcp)
+  assert.equal(applied.status, 0, applied.stderr)
+  assert.deepEqual(applied.report?.domains, planned.report.domains)
+  assert.equal(applied.report.domains[0]?.changes, 5)
+  const runs = join(home, '.agents-machine', 'runs')
+  assert.equal((await stat(runs)).mode & 0o777, 0o700)
+
+  const again = runMachineCommand(home, 'apply', ...mcp)
+  assert.deepEqual(again.report?.domains, [
+    { domain: 'mcp', status: 'converged', changes: 0, messages: [] },
+  ])
+
+  const undone = runMachineCommand(
+    home,
+    'rollback',
+    '--to',
+    applied.report.runId,
+  )
+  assert.equal(undone.status, 0, undone.stderr)
+  await assert.rejects(stat(join(home, '.claude.json')), { code: 'ENOENT' })
+})
+
+void test('a client that fails makes diff and apply exit 1, and the rest is recorded', async () => {
+  const home = await createMachineHome()
+  const config = join(home, '.claude.json')
+  await writeFile(config, '{ "account": "kept", }')
+
+  for (const command of ['diff', 'apply'] as const) {
+    const { status, report } = runMachineCommand(
+      home,
+      command,
+      '--domain',
+      'mcp',
+    )
+    assert.equal(status, 1)
+    assert.equal(report?.ok, false)
+    assert.equal(report.domains[0]?.status, 'failed')
+    assert.ok(report.domains[0].messages[0]?.includes(config))
+  }
+
+  assert.equal(await readFile(config, 'utf8'), '{ "account": "kept", }')
+  const owned = JSON.parse(
+    await readFile(join(home, '.agents-machine', 'owned.json'), 'utf8'),
+  ) as OwnedRecord
+  assert.deepEqual(owned.mcp?.['claude-personal'], [])
+  assert.deepEqual(owned.mcp['cursor'], ['probe'])
+})
+
+void test('MCP ownership is on record when a later domain throws', async () => {
+  const home = await createMachineHome()
+  // Reads as missing, and no directory can be made there.
+  await symlink(join(home, 'nowhere'), join(home, '.claude'))
+
+  const { status, report } = runMachineCommand(
+    home,
+    'apply',
+    '--domain',
+    'mcp',
+    '--domain',
+    'security',
+  )
+  assert.equal(status, 1)
+  assert.equal(report, undefined)
+  const owned = await readFile(
+    join(home, '.agents-machine', 'owned.json'),
+    'utf8',
+  )
+  assert.match(owned, /probe/u)
+})
+
+void test('diff refuses what it does not know', async () => {
+  const home = await createMachineHome()
+
+  const flag = runMachineCommand(home, 'diff', '--nonsense')
+  assert.equal(flag.status, 1)
+  assert.match(flag.stderr, /unknown or incomplete argument --nonsense/u)
+
+  const domain = runMachineCommand(home, 'diff', '--domain', 'nonsense')
+  assert.equal(domain.status, 1)
+  assert.match(
+    domain.report?.domains[0]?.messages[0] ?? '',
+    /^unknown domain nonsense/u,
+  )
+})

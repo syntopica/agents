@@ -1,4 +1,5 @@
 import type { ApplySelectedMcpInput } from './types/ApplySelectedMcpInput'
+import type { McpApplyResult } from './types/McpApplyResult'
 
 /**
  * Converges the MCP domain, or returns the ownership already on record when
@@ -9,5 +10,5 @@ export const applySelectedMcp = async ({
   selected,
   owned,
   run,
-}: ApplySelectedMcpInput) =>
-  selected ? await run() : { owned: owned.mcp ?? {}, missing: [] as string[] }
+}: ApplySelectedMcpInput): Promise<McpApplyResult> =>
+  selected ? await run() : { owned, changes: [], missing: [], failures: [] }

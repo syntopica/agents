@@ -1,5 +1,5 @@
-import { promises as fs } from 'node:fs'
-import { readFileOrEmpty } from './readFileOrEmpty'
+import { readFileOrEmpty } from '../../files/readFileOrEmpty'
+import { writeFileAtomically } from '../../files/writeFileAtomically'
 import { stripOwnedTomlBlocks } from './stripOwnedTomlBlocks'
 import type { WriteCodexConfigInput } from './types/WriteCodexConfigInput'
 
@@ -9,17 +9,11 @@ export const writeCodexConfig = async ({
   ownedNames,
   renderedNames,
 }: WriteCodexConfigInput) => {
-  const contents = await readFileOrEmpty(path)
   const body = stripOwnedTomlBlocks(
-    contents,
+    await readFileOrEmpty(path),
     new Set([...ownedNames, ...renderedNames]),
   )
-  const rendered = toml.trim()
+  const sections = [body, toml.trim()].filter((section) => section !== '')
 
-  await fs.writeFile(
-    path,
-    rendered === '' ? `${body}\n` : `${body}\n\n${rendered}\n`,
-  )
-
-  return renderedNames
+  await writeFileAtomically(path, `${sections.join('\n\n')}\n`)
 }

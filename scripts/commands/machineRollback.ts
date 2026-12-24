@@ -4,10 +4,11 @@ import { assertKnownFlags } from '../lib/machine/cli/assertKnownFlags'
 import { MACHINE_ROLLBACK_FLAGS } from '../lib/machine/cli/constants/MACHINE_ROLLBACK_FLAGS'
 import { flagValue } from '../lib/machine/cli/flagValue'
 import { resolveRunsDir } from '../lib/machine/cli/resolveRunsDir'
-import { formatRunReport } from '../lib/machine/report/formatters/formatRunReport'
+import { printRunReport } from '../lib/machine/report/printRunReport'
+import { toFailedRunReport } from '../lib/machine/report/toFailedRunReport'
+import { toRunReport } from '../lib/machine/report/toRunReport'
 import { listRuns } from '../lib/machine/runs/listRuns'
 import { restoreSnapshot } from '../lib/machine/runs/restoreSnapshot'
-import type { RunReport } from '../lib/machine/types/RunReport'
 
 export const main = async () => {
   // An unrecognised flag such as --help must never fall through to a real rollback.
@@ -21,27 +22,20 @@ export const main = async () => {
   const requested = flagValue(process.argv, '--to') ?? runs.at(-1)?.runId
 
   if (!requested) {
-    const report: RunReport = {
-      runId: 'rollback',
-      profile: 'full',
-      domains: [
-        {
-          domain: 'machine',
-          status: 'failed',
-          changes: 0,
-          messages: ['no runs to roll back'],
-        },
-      ],
-      ok: false,
-    }
-    console.log(formatRunReport(report, asJson))
-    process.exitCode = 1
+    printRunReport(
+      toFailedRunReport({
+        runId: 'rollback',
+        profile: 'full',
+        messages: ['no runs to roll back'],
+      }),
+      asJson,
+    )
     return
   }
 
   const restored = await restoreSnapshot({ runDir: join(runsDir, requested) })
 
-  const report: RunReport = {
+  const report = toRunReport({
     runId: requested,
     profile: 'full',
     domains: [
@@ -52,8 +46,7 @@ export const main = async () => {
         messages: restored.map((path) => `restored ${path}`),
       },
     ],
-    ok: true,
-  }
+  })
 
-  console.log(formatRunReport(report, asJson))
+  printRunReport(report, asJson)
 }

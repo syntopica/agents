@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { dirname } from 'node:path'
 import test from 'node:test'
 import { createTempConfigFile as tempFile } from './fixtures/createTempConfigFile'
 import { readClaudeServers } from './readClaudeServers'
@@ -21,9 +22,20 @@ void test('a zero-byte config reads as empty instead of throwing', async () => {
   assert.deepEqual(await readClaudeServers(path), {})
 })
 
-void test('a corrupt config reads as empty instead of throwing', async () => {
-  const path = await tempFile('broken.json', '{ not json')
-  assert.deepEqual(await readClaudeServers(path), {})
+void test('a corrupt config is refused by name, without quoting it', async () => {
+  const path = await tempFile('broken.json', '{ "token": "private-value", }')
+  await assert.rejects(readClaudeServers(path), (error: Error) => {
+    assert.ok(error.message.includes(path))
+    assert.equal(error.message.includes('private-value'), false)
+    assert.equal(error.cause, undefined)
+    return true
+  })
+})
+
+void test('a config that is there but cannot be read is not taken for empty', async () => {
+  const directory = dirname(await tempFile('unused', ''))
+  await assert.rejects(readClaudeServers(directory), { code: 'EISDIR' })
+  await assert.rejects(readCodexServers(directory), { code: 'EISDIR' })
 })
 
 void test('codex tables are read into a record', async () => {

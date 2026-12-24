@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { REFUSED_SERVER_FIELDS } from './fixtures/REFUSED_SERVER_FIELDS'
 import { parseMcpManifest } from './parseMcpManifest'
 
 void test('a valid stdio server parses', () => {
@@ -156,5 +157,35 @@ void test('a headers helper is only an absolute path without arguments', () => {
     { from_env: 'HELPER' },
   ]) {
     assert.equal(parseWithHelper(helper).ok, false)
+  }
+})
+
+for (const [title, fields, expected] of REFUSED_SERVER_FIELDS) {
+  void test(`${title} is refused by name`, () => {
+    const result = parseMcpManifest({
+      servers: {
+        probe: {
+          targets: ['codex'],
+          transport: 'stdio',
+          command: 'x',
+          ...fields,
+        },
+      },
+    })
+    assert.ok(!result.ok)
+    assert.equal(result.errors.length, 1)
+    assert.match(result.errors[0] ?? '', expected)
+  })
+}
+
+void test('a server name that would break a table header is refused', () => {
+  for (const name of ['my server', 'a.b', 'a]', '', 'a\nb']) {
+    const result = parseMcpManifest({
+      servers: {
+        [name]: { targets: ['codex'], transport: 'stdio', command: 'x' },
+      },
+    })
+    assert.ok(!result.ok, JSON.stringify(name))
+    assert.match(result.errors[0] ?? '', /a server name can only hold/u)
   }
 })

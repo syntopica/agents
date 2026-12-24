@@ -24,7 +24,7 @@ import { toCapabilityMessages } from '../lib/machine/domains/capabilities/toCapa
 import { toCapabilityOwned } from '../lib/machine/domains/capabilities/toCapabilityOwned'
 import { apply } from '../lib/machine/domains/mcp/apply'
 import { applySelectedMcp } from '../lib/machine/domains/mcp/applySelectedMcp'
-import { toMcpApplyDomain } from '../lib/machine/domains/mcp/toMcpApplyDomain'
+import { toMcpDomainResult } from '../lib/machine/domains/mcp/toMcpDomainResult'
 import { runPluginsApply } from '../lib/machine/domains/plugins/runPluginsApply'
 import { applySelectedClaudeSettings } from '../lib/machine/domains/security/applySelectedClaudeSettings'
 import { planClaudeSettings } from '../lib/machine/domains/security/planClaudeSettings'
@@ -39,12 +39,13 @@ import { writeOwned } from '../lib/machine/ownership/writeOwned'
 import { isMachineProfile } from '../lib/machine/profiles/isMachineProfile'
 import { MACHINE_PROFILES } from '../lib/machine/profiles/MACHINE_PROFILES'
 import { selectProfileDomains } from '../lib/machine/profiles/selectors/selectProfileDomains'
-import { formatRunReport } from '../lib/machine/report/formatters/formatRunReport'
+import { printRunReport } from '../lib/machine/report/printRunReport'
 import { toFailedRunReport } from '../lib/machine/report/toFailedRunReport'
+import { toRunReport } from '../lib/machine/report/toRunReport'
 import { createRunId } from '../lib/machine/runs/createRunId'
 import { createSnapshot } from '../lib/machine/runs/createSnapshot'
+import { pruneRuns } from '../lib/machine/runs/pruneRuns'
 import type { DomainResult } from '../lib/machine/types/DomainResult'
-import type { RunReport } from '../lib/machine/types/RunReport'
 
 export const main = async () => {
   // An unrecognised flag such as --help must never fall through to a real apply.
@@ -68,8 +69,7 @@ export const main = async () => {
       profile: requested,
       messages: [`unknown profile ${requested}; expected full or lite`],
     })
-    console.log(formatRunReport(report, asJson))
-    process.exitCode = 1
+    printRunReport(report, asJson)
     return
   }
 
@@ -80,17 +80,14 @@ export const main = async () => {
   })
 
   if ('errors' in selection) {
-    console.log(
-      formatRunReport(
-        toFailedRunReport({
-          runId: 'apply',
-          profile: requested,
-          messages: selection.errors,
-        }),
-        asJson,
-      ),
+    printRunReport(
+      toFailedRunReport({
+        runId: 'apply',
+        profile: requested,
+        messages: selection.errors,
+      }),
+      asJson,
     )
-    process.exitCode = 1
     return
   }
 
@@ -107,8 +104,7 @@ export const main = async () => {
         ...(security.ok ? [] : security.errors),
       ],
     })
-    console.log(formatRunReport(report, asJson))
-    process.exitCode = 1
+    printRunReport(report, asJson)
     return
   }
 
@@ -149,7 +145,8 @@ export const main = async () => {
   })
 
   const runId = createRunId(new Date(), Math.random)
-  const runDir = join(resolveRunsDir(home), runId)
+  const runsDir = resolveRunsDir(home)
+  const runDir = join(runsDir, runId)
   await createSnapshot({
     runDir,
     files: [
@@ -173,17 +170,23 @@ export const main = async () => {
   // A domain this run does not converge keeps the ownership it already had:
   // rewriting it from an empty apply would disown servers and links that are
   // still installed.
+  const mcpOwned = toOwnedByTarget(ownedRecord)
   const result = await applySelectedMcp({
     selected: selected.includes('mcp'),
-    owned: ownedRecord,
+    owned: mcpOwned,
     run: async () =>
       apply({
         manifest: parsed.manifest,
         paths,
-        owned: toOwnedByTarget(ownedRecord),
+        owned: mcpOwned,
         env: process.env,
       }),
   })
+  // On record before the next domain runs: an error there must not disown the
+  // servers just written.
+  const recorded = { ...ownedRecord, mcp: result.owned }
+  await writeOwned(ownedPath, recorded)
+
   const securityOwned = await applySelectedClaudeSettings({
     selected: selected.includes('security'),
     owned: ownedRecord,
@@ -215,35 +218,26 @@ export const main = async () => {
   })
 
   await writeOwned(ownedPath, {
-    ...ownedRecord,
-    mcp: result.owned,
+    ...recorded,
     security: securityOwned,
     capabilities: capabilityOwned,
   })
   await fs.writeFile(join(runDir, 'complete'), '')
+  await pruneRuns(runsDir)
 
-  const written = Object.values(result.owned).reduce(
-    (total, names) => total + names.length,
-    0,
-  )
-  const missing = [...new Set(result.missing)]
   const capabilityChanges = capabilityPlans.reduce(
     (total, capabilityPlan) => total + capabilityPlan.changes.length,
     0,
   )
 
-  const report: RunReport = {
+  const report = toRunReport({
     runId,
     profile: requested,
     domains: selectProfileDomains({
       profile: requested,
       domains: (
         [
-          toMcpApplyDomain({
-            written,
-            targets: Object.keys(paths).length,
-            missing,
-          }),
+          toMcpDomainResult(result),
           {
             domain: 'security',
             status: securityChanges.length === 0 ? 'converged' : 'changed',
@@ -263,8 +257,7 @@ export const main = async () => {
         ] satisfies DomainResult[]
       ).filter((domain) => selected.includes(domain.domain)),
     }),
-    ok: pluginsDomain.status !== 'failed' && servicesDomain.status !== 'failed',
-  }
+  })
 
-  console.log(formatRunReport(report, asJson))
+  printRunReport(report, asJson)
 }

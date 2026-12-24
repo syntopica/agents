@@ -1,6 +1,6 @@
 import type { McpServer } from '../../domains/mcp/types/McpServer'
 import type { McpTarget } from '../../domains/mcp/types/McpTarget'
-import { renderValueMapForTarget } from './renderValueMapForTarget'
+import { renderClaudeValueMap } from './renderClaudeValueMap'
 
 export const renderClaudeHeaders = (
   server: McpServer,
@@ -13,7 +13,7 @@ export const renderClaudeHeaders = (
     return { fields: { headersHelper }, missing: [] }
   }
 
-  const { values, missing } = renderValueMapForTarget(server.headers ?? {}, env)
+  const { values, missing } = renderClaudeValueMap(server.headers ?? {}, env)
 
   return {
     fields: Object.keys(values).length > 0 ? { headers: values } : {},

@@ -1,14 +1,5 @@
-import { readExistingJson } from './readExistingJson'
+import { readExistingJson } from '../../files/readExistingJson'
+import { toServerRecord } from './toServerRecord'
 
-export const readClaudeServers = async (
-  configPath: string,
-): Promise<Record<string, unknown>> => {
-  const parsed = await readExistingJson(configPath)
-  const servers = parsed['mcpServers']
-
-  if (typeof servers !== 'object' || servers === null) {
-    return {}
-  }
-
-  return servers as Record<string, unknown>
-}
+export const readClaudeServers = async (configPath: string) =>
+  toServerRecord((await readExistingJson(configPath))['mcpServers'])
