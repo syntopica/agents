@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs'
 import { DIST_SKILLS_PORTABLE_DIR } from '../../constants/DIST_SKILLS_PORTABLE_DIR'
+import { detectSkillsRef } from '../../detectors/detectSkillsRef'
 import { listSkillDirs } from '../../lib/skills/loaders/listSkillDirs'
-import { runValidate } from '../../runners/runValidate'
-import { detectValidator } from '../../validators/detectValidator'
+import { runSkillsRef } from '../../runners/runSkillsRef'
 
 export const validatePortableSkills = async (): Promise<boolean> => {
   if (!existsSync(DIST_SKILLS_PORTABLE_DIR)) {
@@ -20,7 +20,7 @@ export const validatePortableSkills = async (): Promise<boolean> => {
     return true
   }
 
-  const method = detectValidator(String(dirs[0]))
+  const method = detectSkillsRef()
   if (!method) {
     console.warn(
       '[validate] agentskills validator not found; run `pnpm run validate:install`. Skipping external validation.',
@@ -30,10 +30,10 @@ export const validatePortableSkills = async (): Promise<boolean> => {
 
   let ok = true
   for (const dir of dirs) {
-    const result = runValidate(dir, method)
-    if (!result.ok) {
+    const result = runSkillsRef(method, ['validate', dir])
+    if (result.status !== 0) {
       ok = false
-      console.error(`[validate] ${dir}\n${result.stderr}`)
+      console.error(`[validate] ${dir}\n${result.stderr.trim()}`)
     }
   }
 
