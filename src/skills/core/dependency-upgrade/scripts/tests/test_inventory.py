@@ -35,6 +35,20 @@ class InventoryTests(unittest.TestCase):
             self.assertEqual([p["path"] for p in row["packages"]], ["package.json", "packages/child/package.json"])
             self.assertTrue(row["packages"][0]["pnpmWorkspace"])
 
+    def test_a_manifest_of_another_shape_is_an_error_of_its_repository(self) -> None:
+        shapes = (
+            [], {"dependencies": None}, {"packageManager": {"name": "pnpm"}}, {"scripts": ["build"]},
+        )
+        for shape in shapes:
+            with self.subTest(shape=shape), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                repository = create_checkout(root / "checkout")
+                (repository / "fixture").mkdir()
+                (repository / "fixture" / "package.json").write_text(json.dumps(shape))
+                row = inspect_repository(repository, root)
+                self.assertEqual(row["errors"], ["fixture/package.json: ValueError"])
+                self.assertEqual([p["path"] for p in row["packages"]], ["package.json"])
+
     def test_dirty_and_excluded_are_preserved(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

@@ -10,6 +10,14 @@ def inspect_manifest(repository: Path, relative: str, ci: str) -> dict:
     if path.is_symlink() or not path.resolve().is_relative_to(repository.resolve()):
         raise ValueError(f"Manifest escapes checkout: {relative}")
     manifest = json.loads(path.read_text())
+    if not isinstance(manifest, dict):
+        raise ValueError(f"Manifest is not an object: {relative}")
+    for field, kind in {
+        "packageManager": str, "scripts": dict, "dependencies": dict,
+        "devDependencies": dict, "optionalDependencies": dict,
+    }.items():
+        if not isinstance(manifest.get(field, kind()), kind):
+            raise ValueError(f"Manifest field {field} has the wrong type: {relative}")
     return {
         "path": relative,
         "name": manifest.get("name"),

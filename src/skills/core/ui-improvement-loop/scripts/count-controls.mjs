@@ -1,4 +1,4 @@
-/* global process, console, document, innerHeight */
+/* global process, console, document, innerHeight, URL */
 // C_toolbar: interactive controls visible above the first data row, outside
 // the sidebar and the table header. Prints JSON with the count and labels.
 // node count-controls.mjs <storage-state.json> <path> [width] [height]
@@ -13,8 +13,18 @@ export async function countControls(argv) {
     viewport: { width: Number(w), height: Number(h) },
   })
   const page = await context.newPage()
-  await page.goto(base + path, { waitUntil: 'networkidle', timeout: 180000 })
+  const url = new URL(base + path)
+  await page.goto(url.href, { waitUntil: 'networkidle', timeout: 180000 })
   await page.waitForTimeout(1000)
+  const { pathname } = new URL(page.url())
+  if (pathname !== url.pathname) {
+    // An expired session shows the login form, whose few controls would read
+    // as an improvement.
+    await browser.close()
+    throw new Error(
+      `${url.pathname} redirected to ${pathname}; nothing counted`,
+    )
+  }
   const result = await page.evaluate(() => {
     const main = document.querySelector('main') ?? document.body
     const row =
@@ -39,7 +49,12 @@ export async function countControls(argv) {
       controlsAboveData: controls.length,
       firstDataTop: Math.round(limit),
       labels: controls.map((el) =>
-        (el.getAttribute('aria-label') ?? el.textContent ?? el.type ?? '')
+        (
+          el.getAttribute('aria-label') ||
+          el.textContent.trim() ||
+          el.type ||
+          ''
+        )
           .trim()
           .slice(0, 30),
       ),
