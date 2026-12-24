@@ -20,6 +20,7 @@ import atexit
 import base64
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -147,10 +148,17 @@ def orca(*args: str) -> dict:
     out = subprocess.run(
         ["orca", *args, "--json"], capture_output=True, text=True, timeout=120
     )
-    data = json.loads(out.stdout or "{}")
+    try:
+        data = json.loads(out.stdout)
+    except ValueError:
+        data = {}
     if not data.get("ok"):
+        # Name the whole call: most calls are an `eval`, and the word alone did
+        # not say which one failed (2026-12-21).
+        call = " ".join(["orca", *args])
+        detail = json.dumps(data["error"]) if data.get("error") else out.stdout.strip()
         raise RuntimeError(
-            f"orca {args[0]} failed: {out.stdout[:400]} {out.stderr[:400]}"
+            f"{call[:300]!r} failed with exit code {out.returncode}: {detail[:600]} {out.stderr.strip()[:400]}"
         )
     return data["result"]
 
@@ -386,8 +394,16 @@ def nudge_stalled(page: str) -> None:
         send_and_wait(page, CONTINUE)
 
 
+# ChatGPT asks for a rating under some answers, inside the same turn (2026-12-21).
+SURVEY = re.compile(r"\s*¿Te ha resultado útil esta conversación hasta ahora\?\s*\Z")
+
+
 def read_answer(page: str) -> str:
-    """The text of the last ChatGPT turn."""
+    """The text of the last ChatGPT turn, without the survey line below it."""
+    return SURVEY.sub("", answer_text(page))
+
+
+def answer_text(page: str) -> str:
     turn = js(
         page,
         '(() => { const t = [...document.querySelectorAll("[data-content-search-turn-key]")].pop();'

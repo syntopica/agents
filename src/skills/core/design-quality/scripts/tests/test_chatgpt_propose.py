@@ -2,6 +2,7 @@ import base64
 import contextlib
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -165,6 +166,31 @@ class ProposeTests(unittest.TestCase):
         self.assertEqual((self.dir / "home.png").read_bytes(), b"home.png")
         self.assertEqual((self.dir / "home-2.png").read_bytes(), b"first")
         self.assertEqual((self.dir / "home-3.png").read_bytes(), b"second")
+
+    def test_a_failed_browser_call_names_the_call_and_the_reply(self) -> None:
+        for stdout, reply in (
+            ("", ""),
+            ("not JSON", "not JSON"),
+            (json.dumps({"ok": False, "error": {"code": "timed_out"}}), "timed_out"),
+        ):
+            done = subprocess.CompletedProcess([], 7, stdout, "the page is busy")
+            with (
+                self.subTest(stdout=stdout),
+                mock.patch.object(propose.subprocess, "run", return_value=done),
+                self.assertRaisesRegex(
+                    RuntimeError, f"orca eval --page page.*exit code 7: .*{reply}.*the page is busy"
+                ),
+            ):
+                propose.orca("eval", "--page", "page")
+
+    def test_the_survey_line_is_not_part_of_the_answer(self) -> None:
+        survey = "¿Te ha resultado útil esta conversación hasta ahora?"
+        for page, answer in (
+            (f"The review.\n\n{survey}\n", "The review."),
+            (f"{survey} is a survey line.", f"{survey} is a survey line."),
+        ):
+            with mock.patch.object(propose, "js", return_value=page):
+                self.assertEqual(propose.read_answer("page"), answer)
 
 
 if __name__ == "__main__":
