@@ -76,3 +76,25 @@ void test('unknown profiles and missing probe policy are rejected', () => {
   assert.ok(parsed.errors.some((error) => error.includes('profiles')))
   assert.ok(parsed.errors.some((error) => error.includes('probe')))
 })
+
+void test('an http-mcp connector must name the endpoint to probe', () => {
+  const parsed = parseConnectorManifest({
+    version: 1,
+    connectors: [
+      {
+        id: 'remote',
+        match: 'remote',
+        profiles: ['codex'],
+        ownership: 'machine',
+        probe: 'http-mcp',
+        criticality: 'required',
+      },
+    ],
+  })
+  assert.deepEqual(parsed, {
+    ok: false,
+    errors: [
+      'connectors[0].endpoint must be an http(s) URL for probe http-mcp',
+    ],
+  })
+})

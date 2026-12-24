@@ -1,5 +1,7 @@
 import type { CodexStdioProbeTarget } from './CodexStdioProbeTarget'
 
-export type CodexStdioProbeTargetResolution =
-  | { ok: true; targets: ReadonlyMap<string, CodexStdioProbeTarget> }
-  | { ok: false; errors: string[] }
+/** What can be probed, and why each remaining required connector cannot. */
+export interface CodexStdioProbeTargetResolution {
+  targets: ReadonlyMap<string, CodexStdioProbeTarget>
+  errors: ReadonlyMap<string, string>
+}

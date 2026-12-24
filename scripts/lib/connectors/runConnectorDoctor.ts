@@ -17,26 +17,32 @@ export const runConnectorDoctor = async (
       output: { ok: false, errors: ['MCP manifest is missing or invalid'] },
     }
   }
-  const resolved = resolveCodexStdioProbeTargets(
-    parsed.manifest.connectors,
+  const profiles = resolveConnectorProfiles(input.requestedProfile)
+  const codex = resolveCodexStdioProbeTargets(
+    profiles.includes('codex') ? parsed.manifest.connectors : [],
     input.parsedMcp.manifest,
     input.env,
   )
-  if (!resolved.ok) {
-    return { exitCode: 2, output: { ok: false, errors: resolved.errors } }
-  }
   const results = (
     await Promise.all(
-      resolveConnectorProfiles(input.requestedProfile).map((profile) =>
+      profiles.map((profile) =>
         input.inspect(
           profile,
           parsed.manifest.connectors,
           input.home,
-          resolved.targets,
+          codex.targets,
         ),
       ),
     )
-  ).flat()
+  )
+    .flat()
+    .map((result) => {
+      const error =
+        result.profile === 'codex' ? codex.errors.get(result.id) : undefined
+      return error === undefined
+        ? result
+        : { ...result, status: 'failed' as const, summary: error }
+    })
   const exitCode = connectorExitCode(results)
   return { exitCode, output: { ok: exitCode === 0, connectors: results } }
 }

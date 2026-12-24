@@ -65,3 +65,21 @@ void test('invalid JSON and non-MCP success bodies fail protocol validation', ()
     'response is not MCP initialize output',
   )
 })
+
+void test('an event stream answer is read after its empty and notification events', () => {
+  const answer = JSON.stringify({
+    jsonrpc: '2.0',
+    id: 'connector-doctor',
+    result: { protocolVersion: '2025-06-18' },
+  })
+  const notification = JSON.stringify({ jsonrpc: '2.0', method: 'log' })
+  assert.equal(
+    classifyHttpProbe({
+      httpCode: 200,
+      body: `id: 1\r\ndata:\r\n\r\nevent: message\r\ndata: ${notification}\r\n\r\nevent: message\r\ndata: ${answer}\r\n\r\n`,
+      retryAfter: null,
+      durationMs: 1,
+    }).status,
+    'healthy',
+  )
+})

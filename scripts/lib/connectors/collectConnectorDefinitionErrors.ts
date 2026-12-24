@@ -63,6 +63,13 @@ export const collectConnectorDefinitionErrors = (
     errors.push(`${path}.boundary is invalid`)
   }
   if (
+    connector['probe'] === 'http-mcp' &&
+    (typeof connector['endpoint'] !== 'string' ||
+      !/^https?:\/\//.test(connector['endpoint']))
+  ) {
+    errors.push(`${path}.endpoint must be an http(s) URL for probe http-mcp`)
+  }
+  if (
     typeof connector['endpoint'] === 'string' &&
     /[?&](?:token|api[_-]?key|access[_-]?token|authorization)=/i.test(
       connector['endpoint'],

@@ -91,3 +91,25 @@ void test('missing expected connectors are failed', () => {
   const results = readClaudeConnectorStatus('', 'claude-personal', definitions)
   assert.ok(results.every(({ status }) => status === 'failed'))
 })
+
+void test('a connected server without tools and an unchecked server say so', () => {
+  const read = (line: string) =>
+    readClaudeConnectorStatus(line, 'claude-personal', definitions)[0]
+
+  const withoutTools = read(
+    'healthy: command - ! Connected · tools fetch failed — tools broken',
+  )
+  assert.equal(withoutTools?.status, 'failed')
+  assert.match(withoutTools.summary, /tools could not be fetched/)
+
+  const unchecked = read(
+    'healthy: command - Not checked (folder not trusted; run `claude` here)',
+  )
+  assert.equal(unchecked?.status, 'degraded')
+  assert.match(unchecked.summary, /does not trust the current folder/)
+
+  assert.equal(
+    read('healthy: command - ! Connected, with a later remark')?.status,
+    'degraded',
+  )
+})

@@ -55,6 +55,7 @@ export const createCodexStdioDoctorFixture = async (
         command: process.execPath,
         args: [path, 'base-argument'],
         startup_timeout_sec: 1,
+        env: { SERVER_MODE: 'declared' },
         target_overrides: { codex: { args_append: ['codex-override'] } },
       },
     },

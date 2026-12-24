@@ -1,6 +1,7 @@
 import { buildMcpInitializeRequest } from './buildMcpInitializeRequest'
 import { classifyHttpProbe } from './classifyHttpProbe'
 import { readBoundedResponseText } from './readBoundedResponseText'
+import { readMcpResponse } from './readMcpResponse'
 import type { HttpProbeResult } from './types/HttpProbeResult'
 
 export const probeHttpMcp = async (
@@ -20,7 +21,12 @@ export const probeHttpMcp = async (
     })
     return classifyHttpProbe({
       httpCode: response.status,
-      body: await readBoundedResponseText(response, 65_536),
+      // A server may keep its event stream open after the answer.
+      body: await readBoundedResponseText(
+        response,
+        65_536,
+        (text) => readMcpResponse(text) !== undefined,
+      ),
       retryAfter: response.headers.get('retry-after'),
       durationMs: Math.round(performance.now() - startedAt),
     })

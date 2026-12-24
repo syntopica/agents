@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { MAX_STDIO_MCP_LINE_LENGTH } from './constants/MAX_STDIO_MCP_LINE_LENGTH'
 import { isSupportedStdioMcpInitialization } from './isSupportedStdioMcpInitialization'
 import type { StdioMcpProbeResult } from './types/StdioMcpProbeResult'
 
@@ -6,10 +7,12 @@ export const probeStdioMcp = (
   command: string,
   args: string[],
   timeoutMs = 5_000,
+  env: Record<string, string> = {},
 ): Promise<StdioMcpProbeResult> =>
   new Promise((resolve) => {
     const startedAt = performance.now()
     const child = spawn(command, args, {
+      env: { ...process.env, ...env },
       shell: false,
       stdio: ['pipe', 'pipe', 'ignore'],
     })
@@ -41,14 +44,19 @@ export const probeStdioMcp = (
         )
       }
     })
-    child.stdout.on('data', (chunk: Buffer) => {
-      buffer = `${buffer}${chunk.toString()}`
-      if (buffer.length > 65_536) {
+    // Without a listener, a server that closes its input ends this process.
+    child.stdin.on('error', () => {
+      finish('failed', 'MCP process closed its input')
+    })
+    child.stdout.setEncoding('utf8')
+    child.stdout.on('data', (chunk: string) => {
+      buffer = `${buffer}${chunk}`
+      const lines = buffer.split('\n')
+      buffer = lines.pop() ?? ''
+      if (buffer.length > MAX_STDIO_MCP_LINE_LENGTH) {
         finish('failed', 'MCP startup probe response exceeded limit')
         return
       }
-      const lines = buffer.split('\n')
-      buffer = lines.pop() ?? ''
       for (const line of lines) {
         try {
           const response = JSON.parse(line) as unknown

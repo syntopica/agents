@@ -27,6 +27,16 @@ export const readClaudeConnectorStatus = (
           summary: 'connector is not listed',
         }
       }
+      if (/tools fetch failed/i.test(joined)) {
+        return {
+          id: definition.id,
+          profile,
+          status: 'failed',
+          criticality: definition.criticality,
+          boundary,
+          summary: 'connected, but its tools could not be fetched',
+        }
+      }
       if (/needs authentication/i.test(joined)) {
         return {
           id: definition.id,
@@ -69,7 +79,7 @@ export const readClaudeConnectorStatus = (
             : 'connector unavailable',
         }
       }
-      if (lines.every((line) => /connected/i.test(line))) {
+      if (lines.every((line) => /\bconnected$/i.test(line))) {
         return {
           id: definition.id,
           profile,
@@ -85,6 +95,8 @@ export const readClaudeConnectorStatus = (
         status: 'degraded',
         criticality: definition.criticality,
         boundary,
-        summary: 'connector status is unrecognized',
+        summary: /not checked \(folder not trusted/i.test(joined)
+          ? 'not checked: Claude does not trust the current folder'
+          : 'connector status is unrecognized',
       }
     })

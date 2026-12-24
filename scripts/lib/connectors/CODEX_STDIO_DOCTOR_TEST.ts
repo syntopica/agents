@@ -29,9 +29,10 @@ void test('explicit Codex doctor probes an enabled required STDIO server with ta
           Promise.resolve(
             JSON.stringify([{ name: 'strict-mcp', enabled: true }]),
           ),
-        (command, args, timeoutMs) => {
+        (command, args, timeoutMs, env) => {
           assert.equal(timeoutMs, 1_000)
-          return probeStdioMcp(command, args, timeoutMs)
+          assert.deepEqual(env, { SERVER_MODE: 'declared' })
+          return probeStdioMcp(command, args, timeoutMs, env)
         },
       ),
   })
@@ -128,7 +129,7 @@ void test('missing, disabled, and unknown Codex registrations are never probed',
   }
 })
 
-void test('probe failures use fixed output and unresolved MCP inputs exit as configuration errors', async () => {
+void test('probe failures use fixed output and unresolved MCP inputs fail their own connector', async () => {
   const definition: ConnectorDefinition = {
     id: 'strict-mcp',
     match: 'strict-mcp',
@@ -170,20 +171,30 @@ void test('probe failures use fixed output and unresolved MCP inputs exit as con
   assert.equal(serialized.includes('PRIVATE_TOKEN'), false)
   assert.equal(serialized.includes('secret-value'), false)
 
-  let inspected = false
+  const inspect = () =>
+    Promise.resolve([
+      {
+        id: 'strict-mcp',
+        profile: 'codex' as const,
+        status: 'healthy' as const,
+        criticality: 'required' as const,
+        boundary: 'client' as const,
+        summary: 'server enabled',
+      },
+    ])
   const unresolved = await runConnectorDoctor({
     parsed: { ok: true, manifest: { version: 1, connectors: [definition] } },
     parsedMcp: { ok: true, manifest: { servers: {} } },
     requestedProfile: 'codex',
     home: '/test-home',
     env: { PRIVATE_TOKEN: 'secret-value' },
-    inspect: () => {
-      inspected = true
-      return Promise.resolve([])
-    },
+    inspect,
   })
-  assert.equal(inspected, false)
-  assert.equal(unresolved.exitCode, 2)
+  assert.equal(unresolved.exitCode, 1)
+  assert.match(
+    JSON.stringify(unresolved.output),
+    /required Codex MCP configuration cannot be resolved/,
+  )
   assert.equal(
     JSON.stringify(unresolved.output).includes('secret-value'),
     false,
@@ -208,10 +219,11 @@ void test('probe failures use fixed output and unresolved MCP inputs exit as con
     requestedProfile: 'codex',
     home: '/test-home',
     env: {},
-    inspect: () => Promise.resolve([]),
+    inspect,
   })
   const unresolvedSerialized = JSON.stringify(unresolvedEnvironment.output)
-  assert.equal(unresolvedEnvironment.exitCode, 2)
+  assert.equal(unresolvedEnvironment.exitCode, 1)
+  assert.match(unresolvedSerialized, /cannot be resolved/)
   assert.equal(unresolvedSerialized.includes('secret-command'), false)
   assert.equal(unresolvedSerialized.includes('secret-argument'), false)
   assert.equal(unresolvedSerialized.includes('PRIVATE_TOKEN'), false)

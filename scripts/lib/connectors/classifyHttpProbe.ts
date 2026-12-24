@@ -1,3 +1,4 @@
+import { readMcpResponse } from './readMcpResponse'
 import type { HttpProbeClassificationInput } from './types/HttpProbeClassificationInput'
 import type { HttpProbeResult } from './types/HttpProbeResult'
 
@@ -47,30 +48,8 @@ export const classifyHttpProbe = ({
       summary: 'unexpected HTTP response',
     }
   }
-  try {
-    const payload = JSON.parse(body) as Record<string, unknown>
-    const result = payload['result']
-    const isMcp =
-      payload['jsonrpc'] === '2.0' &&
-      typeof result === 'object' &&
-      result !== null &&
-      typeof (result as Record<string, unknown>)['protocolVersion'] === 'string'
-    return isMcp
-      ? {
-          status: 'healthy',
-          boundary: 'target',
-          httpCode,
-          durationMs,
-          summary: 'MCP initialize succeeded',
-        }
-      : {
-          status: 'failed',
-          boundary: 'target',
-          httpCode,
-          durationMs,
-          summary: 'response is not MCP initialize output',
-        }
-  } catch {
+  const payload = readMcpResponse(body)
+  if (payload === undefined) {
     return {
       status: 'failed',
       boundary: 'target',
@@ -79,4 +58,25 @@ export const classifyHttpProbe = ({
       summary: 'response is not valid JSON',
     }
   }
+  const result = payload['result']
+  const isMcp =
+    payload['jsonrpc'] === '2.0' &&
+    typeof result === 'object' &&
+    result !== null &&
+    typeof (result as Record<string, unknown>)['protocolVersion'] === 'string'
+  return isMcp
+    ? {
+        status: 'healthy',
+        boundary: 'target',
+        httpCode,
+        durationMs,
+        summary: 'MCP initialize succeeded',
+      }
+    : {
+        status: 'failed',
+        boundary: 'target',
+        httpCode,
+        durationMs,
+        summary: 'response is not MCP initialize output',
+      }
 }

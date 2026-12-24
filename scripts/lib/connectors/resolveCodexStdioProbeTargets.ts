@@ -20,12 +20,17 @@ export const resolveCodexStdioProbeTargets = (
     desired = desiredCodexServers(manifest, env)
   } catch {
     return {
-      ok: false,
-      errors: ['required Codex MCP probe configuration cannot be resolved'],
+      targets: new Map(),
+      errors: new Map(
+        required.map(({ id }) => [
+          id,
+          'required Codex MCP probe configuration cannot be resolved',
+        ]),
+      ),
     }
   }
 
-  const errors: string[] = []
+  const errors = new Map<string, string>()
   const targets = new Map<string, CodexStdioProbeTarget>()
   for (const definition of required) {
     const server = manifest.servers[definition.match]
@@ -34,8 +39,9 @@ export const resolveCodexStdioProbeTargets = (
       !server.targets.includes('codex') ||
       server.disabled === true
     ) {
-      errors.push(
-        `${definition.id}: required Codex MCP configuration cannot be resolved`,
+      errors.set(
+        definition.id,
+        'required Codex MCP configuration cannot be resolved',
       )
       continue
     }
@@ -43,8 +49,9 @@ export const resolveCodexStdioProbeTargets = (
 
     const resolved = desired[definition.match]
     if (resolved?.command === undefined || resolved.command.length === 0) {
-      errors.push(
-        `${definition.id}: required Codex STDIO probe configuration cannot be resolved`,
+      errors.set(
+        definition.id,
+        'required Codex STDIO probe configuration cannot be resolved',
       )
       continue
     }
@@ -55,8 +62,9 @@ export const resolveCodexStdioProbeTargets = (
         resolved.startup_timeout_sec === undefined
           ? undefined
           : resolved.startup_timeout_sec * 1_000,
+      ...(resolved.env === undefined ? {} : { env: resolved.env }),
     })
   }
 
-  return errors.length === 0 ? { ok: true, targets } : { ok: false, errors }
+  return { targets, errors }
 }

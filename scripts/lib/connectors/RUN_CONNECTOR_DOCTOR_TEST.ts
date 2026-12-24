@@ -84,3 +84,68 @@ void test('the explicit Codex doctor dispatches once and returns required failur
     })
   }
 })
+
+void test('an unresolved Codex server does not hide the Claude results', async () => {
+  const connector: ConnectorDefinition = {
+    id: 'codex-only',
+    match: 'codex-only',
+    profiles: ['codex'],
+    ownership: 'machine',
+    probe: 'native-cli',
+    criticality: 'required',
+  }
+  const run = (requestedProfile: string | undefined) =>
+    runConnectorDoctor({
+      parsed: {
+        ok: true,
+        manifest: {
+          version: 1,
+          connectors: [
+            connector,
+            {
+              ...connector,
+              id: 'files',
+              match: 'files',
+              profiles: ['claude-personal'],
+            },
+          ],
+        },
+      },
+      parsedMcp: { ok: true, manifest: { servers: {} } },
+      requestedProfile,
+      home: '/test-home',
+      env: {},
+      inspect: (profile, inspectedDefinitions) =>
+        Promise.resolve(
+          readProfileConnectorStatus(
+            profile === 'codex'
+              ? JSON.stringify([{ name: 'codex-only', enabled: true }])
+              : 'files: command - ✔ Connected',
+            profile,
+            inspectedDefinitions,
+          ),
+        ),
+    })
+
+  const personal = await run('personal')
+  assert.equal(personal.exitCode, 0, JSON.stringify(personal.output))
+
+  const all = await run(undefined)
+  assert.equal(all.exitCode, 1)
+  assert.ok('connectors' in all.output)
+  assert.deepEqual(
+    all.output.connectors.map(({ id, status, summary }) => [
+      id,
+      status,
+      summary,
+    ]),
+    [
+      ['files', 'healthy', '1 endpoint connected'],
+      [
+        'codex-only',
+        'failed',
+        'required Codex MCP configuration cannot be resolved',
+      ],
+    ],
+  )
+})

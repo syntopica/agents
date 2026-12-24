@@ -95,3 +95,52 @@ void test('the stdio probe rejects malformed JSON-RPC and serverInfo initializat
     )
   }
 })
+
+void test('the stdio probe accepts a large tools list and passes the server environment', async () => {
+  const server = [
+    'if (process.env.SERVER_MODE !== "declared") process.exit(1)',
+    'const rl = require("node:readline").createInterface({ input: process.stdin })',
+    'rl.on("line", (line) => {',
+    '  const request = JSON.parse(line)',
+    '  if (request.method === "initialize") {',
+    '    const result = { protocolVersion: "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "large", version: "1.0.0" } }',
+    '    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: request.id, result }) + "\\n")',
+    '  } else if (request.method === "tools/list") {',
+    '    const tools = [{ name: "big", description: "x".repeat(200000) }]',
+    '    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: request.id, result: { tools } }) + "\\n")',
+    '  }',
+    '})',
+  ].join('\n')
+  const result = await probeStdioMcp(
+    process.execPath,
+    ['-e', server],
+    undefined,
+    { SERVER_MODE: 'declared' },
+  )
+  assert.equal(result.status, 'healthy', result.summary)
+})
+
+void test('the stdio probe stops reading a line that never ends', async () => {
+  const server =
+    'const more = () => process.stdout.write("x".repeat(65536), more); more()'
+  const result = await probeStdioMcp(process.execPath, ['-e', server], 30_000)
+  assert.equal(result.status, 'failed')
+  assert.equal(result.summary, 'MCP startup probe response exceeded limit')
+})
+
+void test('a server that closes its input fails the probe, not the doctor', async () => {
+  const result = await probeStdioMcp('/bin/sh', [
+    '-c',
+    `exec 0<&-; printf '%s\\n' '${JSON.stringify({
+      jsonrpc: '2.0',
+      id: 'connector-doctor-initialize',
+      result: {
+        protocolVersion: '2025-11-25',
+        capabilities: { tools: {} },
+        serverInfo: { name: 'closed', version: '1.0.0' },
+      },
+    })}'; sleep 5`,
+  ])
+  assert.equal(result.status, 'failed')
+  assert.equal(result.summary, 'MCP process closed its input')
+})

@@ -17,6 +17,7 @@ export const applyCodexStdioProbes = async (
           target.command,
           target.args,
           target.timeoutMs,
+          target.env,
         )
         return probed.status === 'healthy'
           ? {
