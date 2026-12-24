@@ -8,6 +8,7 @@ import { CANONICAL_SKILLS_PORTABLE_DIR } from '../lib/link/constants/CANONICAL_S
 import { CLAUDE_HOME } from '../lib/link/constants/CLAUDE_HOME'
 import { CODEX_HOME } from '../lib/link/constants/CODEX_HOME'
 import { IDE_REGISTRY } from '../lib/link/constants/IDE_REGISTRY'
+import { assertCodexSkillTrimApplies } from '../lib/link/operations/assertCodexSkillTrimApplies'
 import { findSkillsMissingFromDist } from '../lib/link/operations/findSkillsMissingFromDist'
 import { findSkillsStaleInDist } from '../lib/link/operations/findSkillsStaleInDist'
 import { linkAgentsToClaude } from '../lib/link/operations/linkAgentsToClaude'
@@ -54,6 +55,8 @@ export const main = async () => {
       `dist/skills is stale: its copy of ${outdated.join(', ')} no longer matches the source, so linking would ship the old text. Run \`pnpm run skills:compile\` first.`,
     )
   }
+
+  await assertCodexSkillTrimApplies()
 
   await populateCanonicalSkillsDir({
     source: SKILLS_DIST_DIR,
