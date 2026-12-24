@@ -1,4 +1,5 @@
 import { TOML_KEY_VALUE_PATTERN } from './constants/TOML_KEY_VALUE_PATTERN'
+import { toTomlStatements } from './toTomlStatements'
 
 export const parseTomlServerSections = (
   contents: string,
@@ -8,8 +9,8 @@ export const parseTomlServerSections = (
   let current: string | undefined
   let currentSubTable: string | undefined
 
-  for (const line of contents.split('\n')) {
-    const trimmed = line.trim()
+  for (const statement of toTomlStatements(contents)) {
+    const trimmed = statement.trim()
 
     if (trimmed.startsWith('[')) {
       const match = sectionPattern.exec(trimmed)

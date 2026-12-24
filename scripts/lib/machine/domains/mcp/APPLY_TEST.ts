@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
+import { chmod, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { apply } from './apply'
@@ -8,6 +8,7 @@ import { createTempTargetPaths } from './fixtures/createTempTargetPaths'
 import { EMPTY_OWNED } from './fixtures/EMPTY_OWNED'
 import { everyClientManifest } from './fixtures/everyClientManifest'
 import { readClaudeServersFromFile } from './fixtures/readClaudeServersFromFile'
+import { preview } from './preview'
 
 void test('a client that fails does not stop the others or lose what they got', async () => {
   const paths = await createTempTargetPaths()
@@ -69,6 +70,27 @@ void test('a client directory that does not exist yet is created', async () => {
     'probe',
   ])
   assert.equal((await stat(codex)).mode & 0o777, 0o600)
+})
+
+void test('a converged codex config that others can read is made private', async () => {
+  const paths = await createTempTargetPaths()
+  const input = {
+    manifest: everyClientManifest({ transport: 'stdio', command: 'x' }),
+    paths,
+    env: {},
+  }
+  const { owned } = await apply({ ...input, owned: EMPTY_OWNED })
+  await chmod(paths.codex, 0o644)
+  const contents = await readFile(paths.codex, 'utf8')
+
+  const change = { target: 'codex', name: 'config.toml', operation: 'protect' }
+  assert.deepEqual((await preview({ ...input, owned })).changes, [change])
+  assert.equal((await stat(paths.codex)).mode & 0o777, 0o644)
+
+  assert.deepEqual((await apply({ ...input, owned })).changes, [change])
+  assert.equal((await stat(paths.codex)).mode & 0o777, 0o600)
+  assert.equal(await readFile(paths.codex, 'utf8'), contents)
+  assert.deepEqual((await preview({ ...input, owned })).changes, [])
 })
 
 void test('installed servers and their ownership survive a missing secret', async () => {

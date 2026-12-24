@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { dirname } from 'node:path'
 import test from 'node:test'
 import { createTempConfigFile as tempFile } from './fixtures/createTempConfigFile'
+import { normalizeCodexServer } from './normalizeCodexServer'
 import { readClaudeServers } from './readClaudeServers'
 import { readCodexServers } from './readCodexServers'
 
@@ -74,6 +75,17 @@ void test('sections after mcp_servers do not leak into the last server', async (
   )
   const servers = await readCodexServers(path)
   assert.equal(servers['a']?.['mode'], undefined)
+})
+
+void test('an array over several lines and a header with a comment are read', async () => {
+  const path = await tempFile(
+    'config.toml',
+    ['[mcp_servers.a] # note', 'args = [', '  "x",', '  "y",', ']'].join('\n'),
+  )
+  const servers = await readCodexServers(path)
+  assert.deepEqual(normalizeCodexServer(servers['a'] ?? {}), {
+    args: ['x', 'y'],
+  })
 })
 
 void test('a missing codex config reads as empty', async () => {

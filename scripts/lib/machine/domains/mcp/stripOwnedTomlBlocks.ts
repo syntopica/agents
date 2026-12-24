@@ -1,25 +1,32 @@
-import { CODEX_SECTION_PATTERN } from './constants/CODEX_SECTION_PATTERN'
+import { isReplacedCodexTable } from './isReplacedCodexTable'
+import { toTomlStatements } from './toTomlStatements'
+import type { StripOwnedTomlBlocksInput } from './types/StripOwnedTomlBlocksInput'
 
 /**
- * Removes every `[mcp_servers.<name>]` table whose name is in `drop`.
+ * Removes the `[mcp_servers.<name>]` tables of the servers in `drop`.
  *
- * Comments and blank lines after a dropped table are held back until the next
- * header: they belong to whatever follows, so they are kept when that table is
- * kept. Dropping them with the table once removed the `# BEGIN` fence of the
- * generated skills trim, and every later `skills:link` appended another copy.
+ * Comments after a dropped table are held back until the next header and then
+ * kept: they can belong to whatever follows. Dropping them with the table once
+ * removed the `# BEGIN` fence of the generated skills trim, and every later
+ * `skills:link` appended another copy. Blank lines go with a dropped table.
  */
-export const stripOwnedTomlBlocks = (contents: string, drop: Set<string>) => {
+export const stripOwnedTomlBlocks = ({
+  contents,
+  drop,
+  rendered,
+}: StripOwnedTomlBlocksInput) => {
   const kept: string[] = []
   let held: string[] = []
   let dropping = false
 
-  for (const line of contents.split('\n')) {
+  for (const line of toTomlStatements(contents)) {
     const trimmed = line.trim()
 
     if (trimmed.startsWith('[')) {
-      const name = CODEX_SECTION_PATTERN.exec(trimmed)?.[1]
-      dropping = name !== undefined && drop.has(name)
-      if (!dropping) kept.push(...held)
+      dropping = isReplacedCodexTable({ header: trimmed, drop, rendered })
+      if (!dropping || held.some((entry) => entry.trim() !== '')) {
+        kept.push(...held)
+      }
       held = []
     } else if (dropping && (trimmed === '' || trimmed.startsWith('#'))) {
       held.push(line)
@@ -33,5 +40,5 @@ export const stripOwnedTomlBlocks = (contents: string, drop: Set<string>) => {
     }
   }
 
-  return kept.join('\n').trimEnd()
+  return [...kept, ...held].join('\n').trimEnd()
 }

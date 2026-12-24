@@ -1,11 +1,5 @@
+import { toTomlTokens } from './toTomlTokens'
 import { unquoteTomlString } from './unquoteTomlString'
 
-export const parseTomlArray = (raw: string) => {
-  const inner = raw.trim().slice(1, -1).trim()
-
-  if (inner === '') {
-    return []
-  }
-
-  return inner.split(',').map((element) => unquoteTomlString(element))
-}
+export const parseTomlArray = (raw: string): string[] =>
+  toTomlTokens(raw).map((token) => unquoteTomlString(token))

@@ -1,39 +1,41 @@
 import type { McpCapture } from '../types/McpCapture'
 import type { McpCaptureRefusal } from '../types/McpCaptureRefusal'
 import type { McpServer } from '../types/McpServer'
+import { captureServer } from './captureServer'
 import { collectServerTargets } from './collectServerTargets'
-import { toCapturedServer } from './toCapturedServer'
-import { toLiveServer } from './toLiveServer'
+import { isInstalledAsDeclared } from './isInstalledAsDeclared'
 import type { CaptureMcpManifestInput } from './types/CaptureMcpManifestInput'
 
+/**
+ * A server that is installed as the manifest describes it is captured as that
+ * description, which also holds what the clients do not: references, overrides
+ * and home placeholders. A disabled one is installed nowhere and stays as well.
+ */
 export const captureMcpManifest = ({
   state,
   declared,
+  env,
 }: CaptureMcpManifestInput): McpCapture => {
-  const servers: Record<string, McpServer> = {}
+  const installed = collectServerTargets(state)
+  const servers: Record<string, McpServer> = Object.fromEntries(
+    Object.entries(declared?.servers ?? {}).filter(
+      ([name, server]) => server.disabled === true && !installed.has(name),
+    ),
+  )
   const refused: McpCaptureRefusal[] = []
 
-  for (const [name, targets] of collectServerTargets(state)) {
-    const target = targets[0] ?? 'claude-personal'
-    const live = state.byTarget[target][name]
-    const refusedBefore = refused.length
-    const server = toCapturedServer({
-      name,
-      targets,
-      live: toLiveServer({
-        live:
-          typeof live === 'object' && live !== null
-            ? (live as Record<string, unknown>)
-            : {},
-        target,
-      }),
-      declared: declared?.servers[name],
-      refused,
-    })
+  for (const [name, targets] of installed) {
+    const definition = declared?.servers[name]
+    const input = { name, targets, state, declared: definition }
 
-    if (refused.length === refusedBefore) {
-      servers[name] = server
+    if (definition !== undefined && isInstalledAsDeclared({ ...input, env })) {
+      servers[name] = definition
+      continue
     }
+
+    const captured = captureServer(input)
+    refused.push(...captured.refused)
+    if (captured.refused.length === 0) servers[name] = captured.server
   }
 
   return { manifest: { servers }, refused }

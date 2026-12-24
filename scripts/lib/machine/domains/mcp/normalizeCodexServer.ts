@@ -1,7 +1,7 @@
 import { normalizeCodexSubTable } from './normalizeCodexSubTable'
 import { parseTomlArray } from './parseTomlArray'
+import { parseTomlScalar } from './parseTomlScalar'
 import type { NormalizedCodexServer } from './types/NormalizedCodexServer'
-import { unquoteTomlString } from './unquoteTomlString'
 
 export const normalizeCodexServer = (
   record: Record<string, string>,
@@ -9,7 +9,7 @@ export const normalizeCodexServer = (
   const normalized: NormalizedCodexServer = {}
 
   if (record['command'] !== undefined) {
-    normalized.command = unquoteTomlString(record['command'])
+    normalized.command = parseTomlScalar(record['command'])
   }
 
   if (record['args'] !== undefined) {
@@ -17,19 +17,21 @@ export const normalizeCodexServer = (
   }
 
   if (record['url'] !== undefined) {
-    normalized.url = unquoteTomlString(record['url'])
+    normalized.url = parseTomlScalar(record['url'])
   }
 
   if (record['startup_timeout_sec'] !== undefined) {
-    normalized.startup_timeout_sec = Number(record['startup_timeout_sec'])
+    normalized.startup_timeout_sec = Number(
+      parseTomlScalar(record['startup_timeout_sec']),
+    )
   }
 
   if (record['required'] !== undefined) {
-    normalized.required = record['required'] === 'true'
+    normalized.required = parseTomlScalar(record['required']) === 'true'
   }
 
   if (record['default_tools_approval_mode'] !== undefined) {
-    normalized.default_tools_approval_mode = unquoteTomlString(
+    normalized.default_tools_approval_mode = parseTomlScalar(
       record['default_tools_approval_mode'],
     )
   }

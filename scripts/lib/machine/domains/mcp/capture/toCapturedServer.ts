@@ -1,3 +1,4 @@
+import { isSecretReference } from '../../../secrets/isSecretReference'
 import type { McpServer } from '../types/McpServer'
 import type { McpValue } from '../types/McpValue'
 import { isApprovalMode } from './isApprovalMode'
@@ -34,6 +35,15 @@ export const toCapturedServer = ({
       declared: declared?.headers,
       refused,
     }),
+  }
+
+  if (declared?.args?.some((value) => isSecretReference(value)) === true) {
+    refused.push({
+      server: name,
+      field: 'args',
+      reason:
+        'the tracked manifest declares an environment reference here, so the installed arguments can hold its value',
+    })
   }
 
   return {

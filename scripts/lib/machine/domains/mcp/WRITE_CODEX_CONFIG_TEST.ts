@@ -146,3 +146,87 @@ void test('a config that others could read becomes private once it holds secrets
   })
   assert.equal((await stat(path)).mode & 0o777, 0o600)
 })
+
+void test('what the renderer does not write stays as long as its server', async () => {
+  const path = await createTempConfigFile(
+    'config.toml',
+    [
+      '[mcp_servers.a] # note',
+      'command = "old"',
+      '',
+      '[mcp_servers.a.tools.search]',
+      'approval_mode = "prompt"',
+      '',
+      '[mcp_servers.a.env]',
+      'K = "v"',
+      '',
+      '# kept at the end',
+      '',
+    ].join('\n'),
+  )
+  const tools = '[mcp_servers.a.tools.search]\napproval_mode = "prompt"\n'
+
+  for (let run = 0; run < 2; run += 1) {
+    await writeCodexConfig({
+      path,
+      toml: '[mcp_servers.a]\ncommand = "new"',
+      ownedNames: ['a'],
+      renderedNames: ['a'],
+    })
+    assert.equal(
+      await readFile(path, 'utf8'),
+      `\n${tools}\n\n# kept at the end\n\n[mcp_servers.a]\ncommand = "new"\n`,
+    )
+  }
+
+  await writeCodexConfig({
+    path,
+    toml: '',
+    ownedNames: ['a'],
+    renderedNames: [],
+  })
+  assert.equal((await readFile(path, 'utf8')).trim(), '# kept at the end')
+})
+
+void test('a line inside a longer value is not taken for a table', async () => {
+  const own = [
+    'notes = """',
+    '[mcp_servers.a]',
+    'command = "an example"',
+    '"""',
+    'pairs = [',
+    '  ["x", "]"], # one ]',
+    ']',
+  ].join('\n')
+  const path = await createTempConfigFile(
+    'config.toml',
+    `${own}\n\n[mcp_servers.a]\nargs = [\n  "old",\n]\n`,
+  )
+  await writeCodexConfig({
+    path,
+    toml: '[mcp_servers.a]\ncommand = "new"',
+    ownedNames: ['a'],
+    renderedNames: ['a'],
+  })
+
+  assert.equal(
+    await readFile(path, 'utf8'),
+    `${own}\n\n[mcp_servers.a]\ncommand = "new"\n`,
+  )
+})
+
+void test('a config with a value that is never closed is left alone', async () => {
+  const broken = '[mcp_servers.a]\nargs = ["old"\n\n[projects.mine]\nx = 1\n'
+  const path = await createTempConfigFile('config.toml', broken)
+
+  await assert.rejects(
+    writeCodexConfig({
+      path,
+      toml: '[mcp_servers.a]\ncommand = "new"',
+      ownedNames: ['a'],
+      renderedNames: ['a'],
+    }),
+    /never closed/u,
+  )
+  assert.equal(await readFile(path, 'utf8'), broken)
+})

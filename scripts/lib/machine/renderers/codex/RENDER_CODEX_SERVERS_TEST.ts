@@ -1,11 +1,21 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { parseTomlScalar } from '../../domains/mcp/parseTomlScalar'
 import type { McpManifest } from '../../domains/mcp/types/McpManifest'
 import { escapeTomlString } from './escapeTomlString'
 import { renderCodexServers } from './renderCodexServers'
 
 void test('quotes and backslashes are escaped', () => {
   assert.equal(escapeTomlString('a"b\\c'), '"a\\"b\\\\c"')
+})
+
+void test('every value stays on one line and reads back the same', () => {
+  const value = 'a\nb\tc\r\u0001\u007F"\\é'
+  const rendered = escapeTomlString(value)
+
+  // TOML forbids control characters in a basic string.
+  assert.doesNotMatch(rendered, /\p{Cc}/u)
+  assert.equal(parseTomlScalar(rendered), value)
 })
 
 void test('a stdio server becomes a table with a string array', () => {

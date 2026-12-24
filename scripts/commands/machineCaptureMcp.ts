@@ -20,6 +20,7 @@ export const main = async () => {
   const capture = captureMcpManifest({
     state: await read(resolveTargetPaths(homedir(), process.env)),
     declared: declared.ok ? declared.manifest : undefined,
+    env: process.env,
   })
 
   console.log(formatMcpCapture(capture, process.argv.includes('--json')))

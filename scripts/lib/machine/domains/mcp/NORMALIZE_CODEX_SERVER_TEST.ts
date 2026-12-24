@@ -74,3 +74,25 @@ void test('the env sub-table is normalized so a dropped binding is a change', ()
     { command: 'atrium-mcp', env: { SYNTOPICA_DATA: '/data' } },
   )
 })
+
+void test('commas, both quotes, escapes and comments are read as TOML reads them', () => {
+  assert.deepEqual(
+    normalizeCodexServer({
+      command: String.raw`'C:\tools\x' # "note"`,
+      args: String.raw`[
+        "a,b", 'c', # "not an argument"
+        "line\nbreak \"q\" \\ \u00e9",
+      ]`,
+      startup_timeout_sec: '15 # seconds',
+      required: 'true # always',
+      'env.TEXT': '"""\nfirst\nsecond"""',
+    }),
+    {
+      command: String.raw`C:\tools\x`,
+      args: ['a,b', 'c', 'line\nbreak "q" \\ é'],
+      startup_timeout_sec: 15,
+      required: true,
+      env: { TEXT: 'first\nsecond' },
+    },
+  )
+})

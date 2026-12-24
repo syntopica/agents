@@ -1,2 +1,2 @@
 export const CODEX_SECTION_PATTERN =
-  /^\[mcp_servers\.([^\].]+)(?:\.([^\]]+))?\]$/
+  /^\[mcp_servers\.([^\].]+)(?:\.([^\]]+))?\]\s*(?:#.*)?$/

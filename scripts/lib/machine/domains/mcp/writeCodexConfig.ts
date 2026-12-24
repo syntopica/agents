@@ -9,10 +9,11 @@ export const writeCodexConfig = async ({
   ownedNames,
   renderedNames,
 }: WriteCodexConfigInput) => {
-  const body = stripOwnedTomlBlocks(
-    await readFileOrEmpty(path),
-    new Set([...ownedNames, ...renderedNames]),
-  )
+  const body = stripOwnedTomlBlocks({
+    contents: await readFileOrEmpty(path),
+    drop: new Set([...ownedNames, ...renderedNames]),
+    rendered: new Set(renderedNames),
+  })
   const sections = [body, toml.trim()].filter((section) => section !== '')
 
   // Codex expands no variables, so this file holds the secret values.

@@ -16,7 +16,11 @@ export const toCapturedValues = ({
   )) {
     const reference = declared?.[key]
 
-    if (reference !== undefined && isSecretReference(reference)) {
+    // A literal the manifest already holds is no news; any other live value is.
+    if (
+      reference !== undefined &&
+      (isSecretReference(reference) || reference === live[key])
+    ) {
       captured[key] = reference
       continue
     }
@@ -25,7 +29,7 @@ export const toCapturedValues = ({
       server,
       field: `${field}.${key}`,
       reason:
-        'no environment reference is declared for this key in the tracked manifest',
+        'the tracked manifest declares neither this value nor an environment reference for this key',
     })
   }
 

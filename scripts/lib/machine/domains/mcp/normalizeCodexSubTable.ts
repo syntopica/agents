@@ -1,4 +1,4 @@
-import { unquoteTomlString } from './unquoteTomlString'
+import { parseTomlScalar } from './parseTomlScalar'
 
 export const normalizeCodexSubTable = (
   record: Record<string, string>,
@@ -9,7 +9,7 @@ export const normalizeCodexSubTable = (
 
   for (const [key, value] of Object.entries(record)) {
     if (key.startsWith(prefix)) {
-      normalized[key.slice(prefix.length)] = unquoteTomlString(value)
+      normalized[key.slice(prefix.length)] = parseTomlScalar(value)
     }
   }
 
