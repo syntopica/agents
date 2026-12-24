@@ -43,6 +43,13 @@ export const main = async () => {
   const rules = seedRuleEntries(await listRulePaths(rulesRoot), 'rocket-agents')
   const seeded = { ...skills, entries: { ...skills.entries, ...rules } }
   const current = await readCurationManifest(libraryDir)
+  if (!current.ok && current.missing !== true) {
+    console.error(
+      `curation.json was left as it is:\n- ${current.errors.join('\n- ')}`,
+    )
+    process.exitCode = 1
+    return
+  }
   const merged = current.ok
     ? mergeSeedIntoManifest(current.manifest, seeded)
     : { manifest: seeded, added: Object.keys(seeded.entries) }
