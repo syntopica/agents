@@ -74,12 +74,29 @@ CARD_NAMES = (
     '"[data-content-search-turn-key]")].at(-1)?.querySelectorAll('
     f"'button[aria-label^=\"{CARD_LABEL}\"]') ?? [])]"
     f'.map(b => b.getAttribute("aria-label").slice({len(CARD_LABEL)}))'
-    '.filter(n => /\\.(png|jpe?g|webp)$/i.test(n)))])'
+    ')])'
 )
+# A reply can also be a document ("review.md", a PDF with the mockups inside),
+# with only a summary left in the chat (2026-12-07 and 2026-12-22).
+TEXT_SUFFIXES = {".md", ".txt"}
+# The open preview is the dialog or side panel that was not there before.
+PANELS = (
+    'JSON.stringify([...document.querySelectorAll("dialog, [role=dialog], aside")]'
+    '.map(e => e.innerText.trim()).filter(Boolean))'
+)
+DOWNLOAD = "button[aria-label=Descargar]"
 CARD_IMAGE = '[...document.images].find(i => i.alt === "Vista previa de imagen" && i.src.startsWith("data:"))'
 CARD_CLOSE = 'document.querySelector(\'button[aria-label="Cerrar visualizador"]\')'
 CHAT_END = 'document.querySelector(\'button[aria-label="Ir al final"]\')'
-SENT_ATTACHMENTS = f'String([...document.querySelectorAll("img")].filter({IS_ATTACHMENT}).length)'
+# Marks what earlier messages of the chat hold, so only the new message is counted.
+MARK_ATTACHMENTS = (
+    f'[...document.querySelectorAll("img")].filter({IS_ATTACHMENT})'
+    '.forEach(i => { i.dataset.sentBefore = "1" }); "ok"'
+)
+SENT_ATTACHMENTS = (
+    f'String([...document.querySelectorAll("img")].filter({IS_ATTACHMENT})'
+    '.filter(i => !i.dataset.sentBefore).length)'
+)
 # Sent automatically when the first reply is image-only (two of three on
 # 2026-10-15), so the critique arrives without a manual --followup.
 FOLLOW_UP = (
@@ -183,26 +200,24 @@ def main() -> None:
     run_dir = Path(sys.argv[1]).resolve()
     if sys.argv[2:3] == ["--followup"]:
         # Ask more in an open chat, e.g. the written critique after an image-only reply.
-        send_and_wait(sys.argv[3], Path(sys.argv[4]).read_text())
-        nudge_stalled(sys.argv[3])
-        collect(run_dir, sys.argv[3])
+        page, message = sys.argv[3], Path(sys.argv[4]).read_text()
+        previous = read_answer(page)
+        send_and_wait(page, message)
+        nudge_stalled(page)
+        collect(run_dir, page, previous)
         return
     if sys.argv[2:3] == ["--followup-images"]:
         # A follow-up that carries new screenshots (the next design round in the
         # same chat): upload each one, then send the message.
         page, message = sys.argv[3], Path(sys.argv[4]).read_text()
-        for n, shot in enumerate([str(Path(p).resolve()) for p in sys.argv[5:]], start=1):
-            upload(page, shot)
-            wait_for(
-                page,
-                f'String(document.querySelectorAll("button[aria-label^=Quitar]").length >= {n})',
-                f"attachment {n}",
-                120,
-            )
-        time.sleep(POLL_S * 2)
+        shots = [str(Path(p).resolve()) for p in sys.argv[5:]]
+        previous = read_answer(page)
+        js(page, MARK_ATTACHMENTS)
+        attach(page, shots)
         send_and_wait(page, message)
+        check_sent(page, shots)
         nudge_stalled(page)
-        collect(run_dir, page)
+        collect(run_dir, page, previous)
         return
     if sys.argv[2:3] == ["--collect"]:
         # Re-read an answered chat still open in Orca (its browserPageId) without resending.
@@ -229,6 +244,30 @@ def main() -> None:
     )
     select_model(page)
 
+    attach(page, shots)
+    send_and_wait(page, prompt, run_dir)
+    images = check_sent(page, shots)
+    nudge_stalled(page)
+    # The follow-up asks for the critique of mockups, so a text-only question
+    # (a second opinion with no screenshots) never gets it, and neither does a
+    # reply whose critique is in a document.
+    if images and len(read_answer(page)) < 200 and not documents(page):
+        send_and_wait(page, FOLLOW_UP)
+    collect(run_dir, page)
+
+
+def pick_failed_shot(shots: list[str], label: str) -> str:
+    """The attachment a failed chip names. One name can sit inside another, so
+    the longest match wins: `orders` is part of an `orders-panel.png` chip."""
+    names = {shot: Path("_".join(Path(shot).name.split())) for shot in shots}
+    matches = [shot for shot in shots if names[shot].stem in label]
+    if not matches:
+        raise RuntimeError(f"no attachment matches the failed upload {label!r}")
+    return max(matches, key=lambda shot: (len(names[shot].stem), names[shot].name in label))
+
+
+def attach(page: str, shots: list[str]) -> None:
+    """Attach every file, and again each one whose upload failed."""
     # One file per upload: a multi-file upload attaches only the first. Count the
     # chips rather than match names, since ChatGPT renames a repeat "name(1).png".
     for n, shot in enumerate(shots, start=1):
@@ -247,30 +286,26 @@ def main() -> None:
         failed = js(page, FAILED_CHIP)
         if failed == "none":
             break
-        shot = next(s for s in shots if "_".join(Path(s).stem.split()) in failed)
-        upload(page, shot)
+        upload(page, pick_failed_shot(shots, failed))
     else:
         raise RuntimeError("an attachment kept failing to upload")
 
-    send_and_wait(page, prompt, run_dir)
+
+def check_sent(page: str, shots: list[str]) -> int:
+    """How many screenshots were given, once the sent message holds them all."""
     # Every chip can be present and the sent message still carry one image:
     # four runs started together on 2026-10-26 each delivered 1 of 2-6
     # screenshots, and ChatGPT critiqued screens it never saw. Count what the
     # sent message holds rather than trust the composer.
     # Documents show no image in the message, so only screenshots are counted.
-    images = [s for s in shots if Path(s).suffix.lower() in IMAGE_SUFFIXES]
+    images = sum(Path(s).suffix.lower() in IMAGE_SUFFIXES for s in shots)
     sent = int(js(page, SENT_ATTACHMENTS))
-    if sent < len(images):
+    if sent < images:
         raise RuntimeError(
-            f"the message carried {sent} of {len(images)} screenshots; rerun alone, not beside"
+            f"the message carried {sent} of {images} screenshots; rerun alone, not beside"
             f" another run. The answer can still be saved: --collect {page}"
         )
-    nudge_stalled(page)
-    # The follow-up asks for the critique of mockups, so a text-only question
-    # (a second opinion with no screenshots) never gets it.
-    if images and len(read_answer(page)) < 200:
-        send_and_wait(page, FOLLOW_UP)
-    collect(run_dir, page)
+    return images
 
 
 def send_and_wait(page: str, text: str, run_dir: Path | None = None) -> None:
@@ -389,38 +424,114 @@ def settle(page: str) -> None:
         size, same = now, same + 1 if now == size else 0
 
 
-def collect_cards(run_dir: Path, page: str) -> list[str]:
-    """Save every image the last reply delivered as a file card, by its name."""
-    saved = []
-    for name in json.loads(js(page, CARD_NAMES)):
-        # The panel keeps the previous image until it is closed.
-        js(page, f'{CARD_CLOSE}?.click(); "ok"')
-        wait_for(page, f"String(!({CARD_IMAGE}))", "the preview to close", 30)
-        label = json.dumps(CARD_LABEL + name)
-        card = (
-            '[...document.querySelectorAll("button")]'
-            f'.findLast(b => b.getAttribute("aria-label") === {label})'
-        )
-        # Closing a preview can leave the chat scrolled up, and ChatGPT unmounts
-        # turns that are off screen: the second of four cards was gone and its
-        # click failed on undefined (2026-12-23).
-        js(page, f'{CHAT_END}?.click(); "ok"')
-        wait_for(page, f"String(!!({card}))", f"the card of {name}", 30)
-        js(page, f'{card}.click(); "ok"')
+def free_path(target: Path) -> Path:
+    """The path itself when nothing is there, else the first free `<name>-<n>`."""
+    candidate, n = target, 2
+    while candidate.exists():
+        candidate, n = target.with_name(f"{target.stem}-{n}{target.suffix}"), n + 1
+    return candidate
+
+
+def save_beside(target: Path, data: bytes) -> Path:
+    """Write a file the reply named, never over another one: the run directory
+    also holds the input screenshots and the files of earlier rounds."""
+    if target.is_file() and target.read_bytes() == data:
+        return target
+    target = free_path(target)
+    target.write_bytes(data)
+    return target
+
+
+def save_mockups(run_dir: Path, images: list[bytes]) -> None:
+    """Write this round's images as mockup-1.. and move the other ones aside.
+
+    A previous round with more images left mockup-(count+1).. behind, and on
+    2026-11-26 those stale files were read as this round's answer. They are
+    renamed rather than deleted, so nothing generated earlier is lost.
+    """
+    wanted = {f"mockup-{n}.png": data for n, data in enumerate(images, start=1)}
+    for old in sorted(run_dir.glob("mockup-*.png")):
+        if old.stem.split("-", 1)[1].isdigit() and wanted.get(old.name) != old.read_bytes():
+            old.rename(free_path(old.with_name(f"stale-{old.name}")))
+    for name, data in wanted.items():
+        (run_dir / name).write_bytes(data)
+
+
+def is_image(name: str) -> bool:
+    return Path(name).suffix.lower() in IMAGE_SUFFIXES
+
+
+def documents(page: str) -> list[str]:
+    """The files of the last reply that are not images."""
+    return [name for name in json.loads(js(page, CARD_NAMES)) if not is_image(name)]
+
+
+def open_card(page: str, name: str) -> list[str]:
+    """Open the preview of one file card; returns the panels shown before it."""
+    # The panel keeps the previous image until it is closed.
+    js(page, f'{CARD_CLOSE}?.click(); "ok"')
+    wait_for(page, f"String(!({CARD_IMAGE}))", "the preview to close", 30)
+    label = json.dumps(CARD_LABEL + name)
+    card = (
+        '[...document.querySelectorAll("button")]'
+        f'.findLast(b => b.getAttribute("aria-label") === {label})'
+    )
+    # Closing a preview can leave the chat scrolled up, and ChatGPT unmounts
+    # turns that are off screen: the second of four cards was gone and its
+    # click failed on undefined (2026-12-23).
+    js(page, f'{CHAT_END}?.click(); "ok"')
+    wait_for(page, f"String(!!({card}))", f"the card of {name}", 30)
+    panels = json.loads(js(page, PANELS))
+    js(page, f'{card}.click(); "ok"')
+    return panels
+
+
+def read_preview(page: str, name: str, before: list[str]) -> str:
+    """The text of the open preview, once it has stopped growing."""
+    text = ""
+    deadline = time.time() + 60
+    while time.time() < deadline:
+        time.sleep(POLL_S)
+        panels = [p for p in json.loads(js(page, PANELS)) if p not in before]
+        now = max(panels, key=len, default="")
+        if now and now == text:
+            return text
+        text = now
+    raise TimeoutError(f"timed out waiting for the preview of {name}")
+
+
+def save_card(run_dir: Path, page: str, name: str) -> tuple[Path, str]:
+    """Save one file card by its name; returns the file and the text in it."""
+    before = open_card(page, name)
+    target = run_dir / Path(name).name
+    if is_image(name):
         wait_for(page, f"String(!!({CARD_IMAGE}))", f"the preview of {name}", 60)
         data_url = js(page, f"({CARD_IMAGE}).src")
-        target = run_dir / Path(name).name
-        target.write_bytes(base64.b64decode(data_url.split(",", 1)[1]))
-        saved.append(target.name)
-    js(page, f'{CARD_CLOSE}?.click(); "ok"')
-    return saved
+        return save_beside(target, base64.b64decode(data_url.split(",", 1)[1])), ""
+    if target.suffix.lower() in TEXT_SUFFIXES:
+        text = read_preview(page, name, before)
+        return save_beside(target, (text + "\n").encode()), text
+    # A PDF shows its pages as pictures, so the file itself is what can be read.
+    wait_for(page, f"String(!!document.querySelector({json.dumps(DOWNLOAD)}))", f"the preview of {name}", 60)
+    target = free_path(target)
+    orca("download", "--page", page, "--selector", DOWNLOAD, "--path", str(target))
+    return target, ""
 
 
-def collect(run_dir: Path, page: str) -> None:
+def collect(run_dir: Path, page: str, previous: str = "") -> None:
+    # An open viewer covers the chat, and the turn read is then an older one.
+    js(page, f'{CARD_CLOSE}?.click(); {CHAT_END}?.click(); "ok"')
     settle(page)
     url = js(page, "location.href")
     answer = read_answer(page)
-    if len(answer) < 200:
+    # On 2026-12-22 the reply was a PDF, and the answer before it was saved
+    # again as if it were the new one.
+    if previous and answer == previous:
+        sys.exit(
+            "the last answer is still the one from before this message, so nothing was"
+            f" saved. Look at the chat in Orca, then run --collect {page}"
+        )
+    if len(answer) < 200 and not documents(page):
         print(
             "warning: the reply is under 200 characters; if a critique was"
             " expected, ask for it with --followup",
@@ -433,32 +544,35 @@ def collect(run_dir: Path, page: str) -> None:
     # "Imagen generada" alt (seen 2026-10-15), so collect every distinct blob
     # image that is not the user's own attachment.
     srcs = json.loads(js(page, IMAGE_SRCS))
-    count = len(srcs)
-    for n, src in enumerate(srcs):
+    images = []
+    for src in srcs:
         data_url = js(
             page,
             f"(async () => {{ const b = await (await fetch({json.dumps(src)})).blob();"
             f" return await new Promise(r => {{ const f = new FileReader();"
             f" f.onload = () => r(f.result); f.readAsDataURL(b) }}) }})()",
         )
-        (run_dir / f"mockup-{n + 1}.png").write_bytes(
-            base64.b64decode(data_url.split(",", 1)[1])
-        )
-    # A previous round with more images leaves mockup-(count+1).. behind, and
-    # on 2026-11-26 those stale files were read as this round's answer. Rename
-    # them rather than delete, so nothing generated earlier is lost.
-    for old in run_dir.glob("mockup-*.png"):
-        suffix = old.stem.split("-", 1)[1]
-        if suffix.isdigit() and int(suffix) > count:
-            old.rename(old.with_name(f"stale-{old.name}"))
+        images.append(base64.b64decode(data_url.split(",", 1)[1]))
+    save_mockups(run_dir, images)
+
+    # Last, because a preview that does not open ends the run: the answer and
+    # the mockups are saved by then.
+    files = []
+    for name in json.loads(js(page, CARD_NAMES)):
+        path, text = save_card(run_dir, page, name)
+        files.append(path.name)
+        if text:
+            answer += f"\n\n# {path.name}\n\n{text}"
+            (run_dir / "critique.md").write_text(answer + "\n")
+    js(page, f'{CARD_CLOSE}?.click(); "ok"')
 
     print(
         json.dumps(
             {
                 "chat": url,
                 "critique_chars": len(answer),
-                "mockups": count,
-                "files": collect_cards(run_dir, page),
+                "mockups": len(images),
+                "files": files,
                 "page": page,
             }
         )
