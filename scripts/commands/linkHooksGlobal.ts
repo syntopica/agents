@@ -1,10 +1,10 @@
+import { HOOKS_DIST_DIR } from '../constants/HOOKS_DIST_DIR'
 import { inspectInstalledCodexHooks } from '../lib/hooks/inspectInstalledCodexHooks'
 import { CANONICAL_HOOKS_DIR } from '../lib/link/constants/CANONICAL_HOOKS_DIR'
 import { CODEX_HOME } from '../lib/link/constants/CODEX_HOME'
 import { applyCapabilityLinks } from '../lib/machine/domains/capabilities/applyCapabilityLinks'
 import { assertLinkSourcesExist } from '../lib/machine/domains/capabilities/assertLinkSourcesExist'
 import type { CapabilityTarget } from '../lib/machine/domains/capabilities/types/CapabilityTarget'
-import { HOOKS_DIST_DIR } from './constants/HOOKS_DIST_DIR'
 
 /**
  * Copy built hooks into the canonical hooks directory, mirroring skills:link.

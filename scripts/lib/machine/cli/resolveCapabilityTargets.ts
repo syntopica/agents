@@ -1,4 +1,4 @@
-import { HOOKS_DIST_DIR } from '../../../commands/constants/HOOKS_DIST_DIR'
+import { HOOKS_DIST_DIR } from '../../../constants/HOOKS_DIST_DIR'
 import { CANONICAL_HOOKS_DIR } from '../../link/constants/CANONICAL_HOOKS_DIR'
 import { CANONICAL_SKILLS_DIR } from '../../link/constants/CANONICAL_SKILLS_DIR'
 import { IDE_RULE_TARGETS } from '../../link/constants/IDE_RULE_TARGETS'

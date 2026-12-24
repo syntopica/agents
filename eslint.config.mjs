@@ -102,9 +102,12 @@ export default tseslint.config(
     },
     settings: {
       'import-x/resolver-next': [createTypeScriptImportResolver()],
+      // eslint-plugin-boundaries reads only this older key; without it no
+      // extensionless import resolves and the rule below reports nothing.
+      'import/resolver': { typescript: true },
       'boundaries/elements': [
-        { type: 'scripts', pattern: 'scripts/*' },
-        { type: 'lib', pattern: 'scripts/lib/*' },
+        { type: 'commands', pattern: 'scripts/{bin,commands}' },
+        { type: 'lib', pattern: 'scripts/lib' },
       ],
     },
     rules: {
@@ -158,23 +161,10 @@ export default tseslint.config(
         {
           default: 'allow',
           policies: [
-            {
-              from: { element: { type: 'scripts' } },
-              allow: {
-                to: [
-                  { element: { type: 'scripts' } },
-                  { element: { type: 'lib' } },
-                ],
-              },
-            },
+            // Commands call the library, never the other way round.
             {
               from: { element: { type: 'lib' } },
-              allow: {
-                to: [
-                  { element: { type: 'lib' } },
-                  { element: { type: 'scripts' } },
-                ],
-              },
+              disallow: { to: { element: { type: 'commands' } } },
             },
           ],
         },
