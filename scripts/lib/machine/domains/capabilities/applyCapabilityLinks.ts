@@ -1,12 +1,17 @@
-import { cp, lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { join } from 'node:path'
+import { HOME } from '../../../link/constants/HOME'
 import { cleanGlobalPrefix } from '../../../link/operations/cleanGlobalPrefix'
 import { linkOneWithBackup } from '../../../link/operations/linkOneWithBackup'
+import { pathExists } from '../../../link/operations/pathExists'
+import { copyCapabilityLink } from './copyCapabilityLink'
 import { isCapabilityTargetDetected } from './isCapabilityTargetDetected'
 import { planCapabilityLinks } from './planCapabilityLinks'
 import type { CapabilityTarget } from './types/CapabilityTarget'
 
-export const applyCapabilityLinks = async (target: CapabilityTarget) => {
+export const applyCapabilityLinks = async (
+  target: CapabilityTarget,
+  stateDir = join(HOME, '.agents-machine'),
+) => {
   if (target.support === 'unsupported') {
     return {
       status: 'unsupported' as const,
@@ -34,19 +39,15 @@ export const applyCapabilityLinks = async (target: CapabilityTarget) => {
   let copied = 0
 
   for (const link of target.links) {
-    if (link.method === 'native' || !changedTargets.has(link.target)) continue
-    if (link.method === 'symlink') {
+    const changed = changedTargets.has(link.target)
+    if (link.method === 'copy' && (await pathExists(link.source))) {
+      await copyCapabilityLink(link, changed, stateDir)
+      if (changed) copied++
+    }
+    if (link.method === 'symlink' && changed) {
       await linkOneWithBackup(link)
       linked++
-      continue
     }
-    const source = await lstat(link.source)
-    await mkdir(dirname(link.target), { recursive: true })
-    await rm(link.target, { recursive: true, force: true })
-    if (source.isDirectory())
-      await cp(link.source, link.target, { recursive: true, dereference: true })
-    else await writeFile(link.target, await readFile(link.source))
-    copied++
   }
 
   return { status: 'supported' as const, linked, copied, cleaned }
