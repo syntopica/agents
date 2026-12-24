@@ -1,5 +1,6 @@
 import { AGENTS_HEADER_INTRO } from '../constants/AGENTS_HEADER_INTRO'
 import { AGENTS_MAX_CHARS } from '../constants/AGENTS_MAX_CHARS'
+import { ATOMIC_FILE_RULE_SLIM } from '../constants/ATOMIC_FILE_RULE_SLIM'
 import type { RuleItem } from '../types/RuleItem'
 import { renderIndexOnly } from './renderIndexOnly'
 
@@ -11,15 +12,11 @@ import { renderIndexOnly } from './renderIndexOnly'
  */
 
 export function renderAgents(bundle: RuleItem[]) {
-  const atomicRule = bundle.find(
-    (item) => item.rel === 'core/atomic-file-rule.mdc',
-  )
   return renderIndexOnly(bundle, {
     format: 'claude',
     title: '# AGENTS.md',
     headerIntro: AGENTS_HEADER_INTRO,
-
-    ...(atomicRule?.content ? { embedContent: atomicRule.content } : {}),
+    embedContent: ATOMIC_FILE_RULE_SLIM,
     maxChars: AGENTS_MAX_CHARS,
     includeShortSummary: true,
     referencePrefix: '@rules/',

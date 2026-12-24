@@ -1,20 +1,23 @@
-/**
- * Generate Antigravity rule metadata header
- * @param {object} frontmatter - Parsed frontmatter
- * @param {string} activation - Activation mode
- * @returns {string} - Formatted metadata
- */
 import type { RuleFrontmatter } from '../../types/RuleFrontmatter'
 
-export function generateAntigravityHeader(
-  frontmatter: RuleFrontmatter | undefined,
-  activation: string,
-) {
-  const { description } = frontmatter ?? {}
-  const descStr =
-    typeof description === 'string' ? description : 'No description'
-  return `<!-- Antigravity Rule
-Activation: ${activation}
-Description: ${descStr}
--->\n\n`
+/**
+ * Antigravity discards a rule file without a valid `trigger`.
+ * https://antigravity.google/docs/rules
+ */
+export const generateAntigravityHeader = ({
+  alwaysApply,
+  globs = '',
+  description = 'No description provided.',
+}: RuleFrontmatter) => {
+  const byFile = globs.trim() === '' ? 'model_decision' : 'glob'
+  const trigger = alwaysApply === true ? 'always_on' : byFile
+  return [
+    '---',
+    `trigger: ${trigger}`,
+    ...(trigger === 'glob' ? [`globs: ${JSON.stringify(globs)}`] : []),
+    `description: ${JSON.stringify(description)}`,
+    '---',
+    '',
+    '',
+  ].join('\n')
 }

@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { DIST_SKILLS_ANTIGRAVITY_DIR } from '../../constants/DIST_SKILLS_ANTIGRAVITY_DIR'
 import { CANONICAL_SKILLS_DIR } from '../../lib/link/constants/CANONICAL_SKILLS_DIR'
 import { CANONICAL_SKILLS_PORTABLE_DIR } from '../../lib/link/constants/CANONICAL_SKILLS_PORTABLE_DIR'
 import type { IdeRegistryEntry } from '../../lib/link/types/IdeRegistryEntry'
@@ -13,8 +14,11 @@ export const processTarget = async (
     target.detectPaths ?? (target.rootDir ? [target.rootDir] : [])
   const flatten = target.flattenSkills ?? false
   const bundle = target.skillsBundle ?? 'portable'
-  const sourceDir =
-    bundle === 'claude' ? CANONICAL_SKILLS_DIR : CANONICAL_SKILLS_PORTABLE_DIR
+  const sourceDir = {
+    antigravity: DIST_SKILLS_ANTIGRAVITY_DIR,
+    claude: CANONICAL_SKILLS_DIR,
+    portable: CANONICAL_SKILLS_PORTABLE_DIR,
+  }[bundle]
   const usesCanonicalDirectory =
     target.skillsDir === undefined || target.linkStrategy === undefined
   let links: CapabilityTarget['links']

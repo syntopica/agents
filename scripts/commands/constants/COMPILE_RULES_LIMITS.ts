@@ -12,7 +12,8 @@
  *
  * So this budget guards a build artifact, not a context cost, and it was raised
  * from 15,000 to 15,500 on 2026-09-08 to admit one rule entry, then to 15,700
- * on 2026-09-21 to admit `copy-paste-text`. Those raises were defensible only
+ * on 2026-09-21 to admit `copy-paste-text`, then to 15,900 on 2026-12-24, when
+ * two wrapped descriptions that had been cut to `>-` or lost showed in full. Those raises were defensible only
  * because the number governs nothing a model loads — had it been the real cost,
  * the right answer would have been to retire a rule.
  *
@@ -20,7 +21,7 @@
  * until the same day had no budget at all. That is the one to defend.
  */
 export const COMPILE_RULES_LIMITS = {
-  CLAUDE_MAX_CHARS: 15_700,
+  CLAUDE_MAX_CHARS: 15_900,
   /**
    * The bytes Claude Code loads into EVERY session: the unscoped rule bodies
    * under `dist/global/.claude/rules/global`. Enforced by

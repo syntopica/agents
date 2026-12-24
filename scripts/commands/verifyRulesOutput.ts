@@ -31,8 +31,8 @@ export async function verifyRulesOutput() {
       minRefs: 40,
       ...(name === 'GEMINI.md'
         ? {
-            refPattern: /@\.agent\/(?:rules|workflows)\/[^\s`]+/g,
-            refLabel: '@.agent/',
+            refPattern: /@config\/rules\/[^\s`]+/g,
+            refLabel: '@config/rules/',
           }
         : {}),
     })

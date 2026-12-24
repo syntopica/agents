@@ -63,6 +63,7 @@ export const IDE_REGISTRY: IdeRegistryEntry[] = [
     skillsDir: path.join(HOME, '.gemini', 'config', 'skills'),
     linkStrategy: 'copy',
     flattenSkills: true,
+    skillsBundle: 'antigravity',
   },
   {
     id: 'augment',

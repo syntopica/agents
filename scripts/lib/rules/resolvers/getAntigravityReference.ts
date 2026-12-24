@@ -1,11 +1,6 @@
-import { detectUmbrellaType } from '../antigravity/transformers/detectUmbrellaType'
+import { toAntigravityRuleFileName } from '../converters/toAntigravityRuleFileName'
 import type { RuleItem } from '../types/RuleItem'
 
-export function getAntigravityReference(item: RuleItem) {
-  const ruleName = item.rel.replace(/\.mdc$/, '').replace(/\//g, '-')
-  const { isWorkflow } = detectUmbrellaType(item, item.rel)
-
-  return isWorkflow
-    ? `@.agent/workflows/${ruleName}.md`
-    : `@.agent/rules/${ruleName}.md`
-}
+/** Relative to ~/.gemini, where the index that lists the rules is installed. */
+export const getAntigravityReference = (item: RuleItem) =>
+  `@config/rules/${toAntigravityRuleFileName(item.rel)}`

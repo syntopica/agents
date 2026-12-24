@@ -28,7 +28,8 @@ check command formats files and applies lint fixes.
 - A BRP reviewer agent, hook scripts, and per-client rule adapters.
 - A Claude Code plugin at `dist/plugins/claude/`.
 - Claude skills at `dist/skills/`, portable skills at `dist/skills-portable/`,
-  and Codex agent definitions at `dist/agents/codex/`.
+  Antigravity skills at `dist/skills-antigravity/`, and Codex agent definitions
+  at `dist/agents/codex/`.
 - Machine configuration diffs, snapshot-backed apply and rollback, and agent,
   connector, and guidance diagnostics.
 

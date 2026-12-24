@@ -27,14 +27,15 @@ skills to rule references. Agent definitions and hook sources live in
 commands in `scripts/commands/`, and their dependencies in `scripts/lib/`.
 
 The build compiles rules, skills, and plugins into `dist/`. Skill compilation
-injects rule indexes and emits Claude and portable variants. The portable
-variant strips client-specific frontmatter. Plugin compilation packages the
-Claude bundle and generates Codex agent definitions.
+injects rule indexes and emits Claude, portable, and Antigravity variants. The
+portable variant strips client-specific frontmatter; the Antigravity one also
+points rule references at that client's rules folder. Plugin compilation
+packages the Claude bundle and generates Codex agent definitions.
 
 An optional `AGENTS_INSTANCE_SKILLS_DIR` supplies private skills and a
 `skill-rules.map.json` fragment. Duplicate names across engine and instance
-roots fail compilation. The public `llms.txt` generator filters the compiled
-catalog to engine-owned names.
+roots fail compilation. The public `llms.txt` generator reads only the tracked
+`src/skills/`, and a test fails when the file no longer matches them.
 
 ## Client installation
 

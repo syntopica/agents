@@ -8,7 +8,7 @@ import type { RuleFrontmatter } from '../../types/RuleFrontmatter'
 export function formatWindsurfFrontmatter(frontmatter: RuleFrontmatter) {
   const lines = ['---']
   if (frontmatter['description']) {
-    lines.push(`description: "${frontmatter['description'] as string}"`)
+    lines.push(`description: ${JSON.stringify(frontmatter['description'])}`)
   }
 
   if (frontmatter.globs) {

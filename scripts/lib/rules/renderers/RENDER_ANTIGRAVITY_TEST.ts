@@ -15,7 +15,7 @@ void test('Gemini output contains only valid file imports', () => {
   ]
 
   const rendered = renderAntigravity(bundle)
-  assert.match(rendered, /@\.agent\/rules\/core-example\.md/)
+  assert.match(rendered, /@config\/rules\/core-example\.md/)
   assert.equal(rendered.includes('@refactor'), false)
   assert.match(rendered, /person@example\.com/)
 })

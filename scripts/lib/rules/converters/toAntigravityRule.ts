@@ -1,30 +1,21 @@
-import { convertToAntigravityMentions } from '../antigravity/transformers/convertToAntigravityMentions'
-import { detectUmbrellaType } from '../antigravity/transformers/detectUmbrellaType'
+import { ANTIGRAVITY_MAX_BYTES } from '../antigravity/constants/ANTIGRAVITY_MAX_BYTES'
 import { generateAntigravityHeader } from '../antigravity/transformers/generateAntigravityHeader'
-import { getAntigravityActivation } from '../antigravity/transformers/getAntigravityActivation'
-import { splitForAntigravity } from '../antigravity/transformers/splitForAntigravity'
+import { rewriteAntigravityRuleRefs } from '../antigravity/transformers/rewriteAntigravityRuleRefs'
 import type { RuleItem } from '../types/RuleItem'
 
-/**
- * Main conversion function
- * @param {object} parsed - Parsed MDC with frontmatter and content
- * @param {string} rulePath - Original rule path
- * @returns {Array<{name: string, content: string, isWorkflow: boolean}>}
- */
-
-export function toAntigravityRule(parsed: RuleItem, rulePath: string) {
-  const activation = getAntigravityActivation(parsed.frontmatter)
-
-  const header = generateAntigravityHeader(parsed.frontmatter, activation)
-
-  const content = convertToAntigravityMentions(parsed.content ?? '', rulePath)
-  const umbrellaInfo = detectUmbrellaType(parsed, rulePath)
-  const fullContent = header + content
-  const ruleName = rulePath.replace(/\.mdc$/, '').replace(/\//g, '-')
-  const parts = splitForAntigravity(fullContent, ruleName)
-
-  return parts.map((part) => ({
-    ...part,
-    isWorkflow: umbrellaInfo.isWorkflow,
-  }))
+/** One rule as Antigravity loads it; references point at sibling files. */
+export const toAntigravityRule = ({
+  rel,
+  frontmatter,
+  content = '',
+}: RuleItem) => {
+  const rule =
+    generateAntigravityHeader(frontmatter ?? {}) +
+    rewriteAntigravityRuleRefs(content, '@')
+  const size = Buffer.byteLength(rule)
+  if (size > ANTIGRAVITY_MAX_BYTES)
+    throw new Error(
+      `${rel}: ${String(size)} bytes, and Antigravity cuts a rule at ${String(ANTIGRAVITY_MAX_BYTES)}. Split the rule.`,
+    )
+  return rule
 }

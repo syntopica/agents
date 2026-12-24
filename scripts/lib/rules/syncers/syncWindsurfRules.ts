@@ -1,3 +1,4 @@
+import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { ensureDir } from '../../fs/operations/ensureDir'
 import { toWindsurfRule } from '../converters/toWindsurfRule'
@@ -15,6 +16,7 @@ export async function syncWindsurfRules(
   sourceDir: string,
   targetDir: string,
 ) {
+  await fs.rm(targetDir, { recursive: true, force: true })
   await ensureDir(targetDir)
   for (const file of sourceFiles) {
     const { parsed, relativePath } = await processSourceFile(file, sourceDir)

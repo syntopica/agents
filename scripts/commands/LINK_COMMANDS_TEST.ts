@@ -1,8 +1,16 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
+import { createRulesCheckout } from './fixtures/createRulesCheckout'
 import { runCommandInCheckout } from './fixtures/runCommandInCheckout'
 
 for (const [bin, source] of [
@@ -28,9 +36,12 @@ void test('skills:link removes what it installed and the build dropped, and noth
   const claude = join(home, '.claude')
   const copies = join(home, '.gemini', 'config', 'skills')
   const agents = join(checkout, 'src', 'agents')
-  const skillRoots = ['src/skills', 'dist/skills', 'dist/skills-portable'].map(
-    (root) => join(checkout, root, 'core'),
-  )
+  const skillRoots = [
+    'src/skills',
+    'dist/skills',
+    'dist/skills-portable',
+    'dist/skills-antigravity',
+  ].map((root) => join(checkout, root, 'core'))
 
   await mkdir(agents, { recursive: true })
   for (const name of ['kept', 'retired']) {
@@ -66,4 +77,41 @@ void test('skills:link removes what it installed and the build dropped, and noth
     )
   }
   assert.deepEqual(await readdir(join(claude, 'agents')), ['kept.md'])
+})
+
+void test('rules:link puts the Antigravity rules where it loads them and retires the old folder', async () => {
+  const checkout = await createRulesCheckout()
+  const home = join(checkout, 'home')
+  const rules = join(home, '.gemini', 'config', 'rules')
+  const oldRules = join(home, '.gemini', '.agent', 'rules')
+  await mkdir(rules, { recursive: true })
+  await writeFile(join(rules, 'mine.md'), 'mine')
+  await mkdir(oldRules, { recursive: true })
+  await writeFile(join(oldRules, 'edited.md'), 'edited by hand')
+  assert.equal(runCommandInCheckout(checkout, 'run-compile-rules.ts').status, 0)
+
+  const first = runCommandInCheckout(checkout, 'run-link-rules-global.ts')
+  assert.equal(first.status, 0, first.stderr)
+
+  assert.deepEqual(
+    new Set(await readdir(rules)),
+    new Set(['global-always.md', 'lang-ts-types.md', 'mine.md']),
+  )
+  assert.deepEqual(await readdir(join(home, '.gemini', '.agent')), [])
+  const kept = await readdir(join(home, '.agents-machine'), {
+    recursive: true,
+  })
+  assert.ok(kept.some((path) => path.endsWith('edited.md')))
+  const index = await readFile(join(home, '.gemini', 'GEMINI.md'), 'utf8')
+  for (const [, name] of index.matchAll(/`@config\/rules\/([\w-]+\.md)`/g))
+    assert.ok((await readdir(rules)).includes(String(name)), name)
+
+  await rm(join(checkout, 'src', 'rules', 'lang'), { recursive: true })
+  assert.equal(runCommandInCheckout(checkout, 'run-compile-rules.ts').status, 0)
+  const second = runCommandInCheckout(checkout, 'run-link-rules-global.ts')
+  assert.equal(second.status, 0, second.stderr)
+  assert.deepEqual(
+    new Set(await readdir(rules)),
+    new Set(['global-always.md', 'mine.md']),
+  )
 })

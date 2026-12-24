@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { CODEX_AGENTS_DIST_DIR } from '../constants/CODEX_AGENTS_DIST_DIR'
+import { DIST_SKILLS_ANTIGRAVITY_DIR } from '../constants/DIST_SKILLS_ANTIGRAVITY_DIR'
 import { SKILL_SOURCE_DIRS } from '../constants/SKILL_SOURCE_DIRS'
 import { SRC_AGENTS_DIR } from '../constants/SRC_AGENTS_DIR'
 import { CANONICAL_SKILLS_DIR } from '../lib/link/constants/CANONICAL_SKILLS_DIR'
@@ -22,9 +23,17 @@ import { processTarget } from './processors/processTarget'
 export const main = async () => {
   const claudeSkillNames = await collectSkillNames(SKILLS_DIST_DIR)
   const portableSkillNames = await collectSkillNames(SKILLS_PORTABLE_DIST_DIR)
-  if (claudeSkillNames.length === 0 || portableSkillNames.length === 0) {
+  const antigravitySkillNames = await collectSkillNames(
+    DIST_SKILLS_ANTIGRAVITY_DIR,
+  )
+  const skillNamesByBundle = {
+    antigravity: antigravitySkillNames,
+    claude: claudeSkillNames,
+    portable: portableSkillNames,
+  }
+  if (Object.values(skillNamesByBundle).some((names) => names.length === 0)) {
     throw new Error(
-      'nothing was linked, dist/skills or dist/skills-portable holds no skills. Run `pnpm run skills:compile` first.',
+      'nothing was linked, dist/skills, dist/skills-portable or dist/skills-antigravity holds no skills. Run `pnpm run skills:compile` first.',
     )
   }
   const notCompiled = await findSkillsMissingFromDist(
@@ -61,10 +70,10 @@ export const main = async () => {
   let skipped = 0
 
   for (const target of IDE_REGISTRY) {
-    const bundle = target.skillsBundle ?? 'portable'
-    const skillNames =
-      bundle === 'claude' ? claudeSkillNames : portableSkillNames
-    const wasLinked = await processTarget(target, skillNames)
+    const wasLinked = await processTarget(
+      target,
+      skillNamesByBundle[target.skillsBundle ?? 'portable'],
+    )
     if (wasLinked) {
       linked++
     } else {

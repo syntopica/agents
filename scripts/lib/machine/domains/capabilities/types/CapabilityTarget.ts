@@ -7,6 +7,8 @@ export interface CapabilityTarget {
   cleanup?: { dir: string; prefix: string }[]
   /** Where copies this target recorded earlier and no longer makes are removed. */
   copiesDir?: string
+  /** Copies an earlier release made elsewhere. */
+  retiredPaths?: string[]
   links: {
     source: string
     target: string

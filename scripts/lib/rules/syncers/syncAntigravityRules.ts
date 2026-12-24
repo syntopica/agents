@@ -1,8 +1,9 @@
+import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { ensureDir } from '../../fs/operations/ensureDir'
 import { toAntigravityRule } from '../converters/toAntigravityRule'
+import { toAntigravityRuleFileName } from '../converters/toAntigravityRuleFileName'
 import { processSourceFile } from '../helpers/processors/processSourceFile'
-import { writeRuleFile } from '../helpers/processors/writeRuleFile'
 
 /**
  * Sync rules to Antigravity format (.agent/rules/)
@@ -15,27 +16,20 @@ export async function syncAntigravityRules(
   sourceDir: string,
   targetDir: string,
 ) {
+  await fs.rm(targetDir, { recursive: true, force: true })
   await ensureDir(targetDir)
-  const workflowsDir = path.join(path.dirname(targetDir), 'workflows')
-  await ensureDir(workflowsDir)
   for (const file of sourceFiles) {
-    const { parsed, relativePath } = await processSourceFile(file, sourceDir)
-    const converted = toAntigravityRule(
-      {
-        rel: relativePath,
-        content: parsed.content,
-        ...(parsed.frontmatter ? { frontmatter: parsed.frontmatter } : {}),
-      },
-
-      relativePath,
+    const { parsed, relativePath: rel } = await processSourceFile(
+      file,
+      sourceDir,
     )
-
-    for (const part of converted) {
-      const targetPath = part.isWorkflow
-        ? path.join(workflowsDir, `${part.name}.md`)
-        : path.join(targetDir, `${part.name}.md`)
-
-      await writeRuleFile(targetPath, part.content)
-    }
+    await fs.writeFile(
+      path.join(targetDir, toAntigravityRuleFileName(rel)),
+      toAntigravityRule({
+        rel,
+        content: parsed.content,
+        frontmatter: parsed.frontmatter ?? {},
+      }),
+    )
   }
 }

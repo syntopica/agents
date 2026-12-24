@@ -1,6 +1,8 @@
 import path from 'node:path'
 import { findIde } from '../operations/findIde'
+import { listAntigravityRuleLinks } from '../operations/listAntigravityRuleLinks'
 import type { RuleTarget } from '../types/RuleTarget'
+import { ANTIGRAVITY_RULES_DIR } from './ANTIGRAVITY_RULES_DIR'
 import { CODEX_HOME } from './CODEX_HOME'
 import { HOME } from './HOME'
 import { ROOT } from './ROOT'
@@ -55,22 +57,17 @@ export const IDE_RULE_TARGETS: RuleTarget[] = [
   },
   {
     ide: findIde('antigravity'),
+    copiesDir: ANTIGRAVITY_RULES_DIR,
+    retiredPaths: ['rules', 'workflows'].map((name) =>
+      path.join(HOME, '.gemini', '.agent', name),
+    ),
     links: [
       {
         source: path.join(ROOT, 'dist', 'markdown', 'GEMINI.md'),
         target: path.join(HOME, '.gemini', 'GEMINI.md'),
         method: 'copy',
       },
-      {
-        source: path.join(ROOT, 'dist', 'global', '.agent', 'rules'),
-        target: path.join(HOME, '.gemini', '.agent', 'rules'),
-        method: 'copy',
-      },
-      {
-        source: path.join(ROOT, 'dist', 'global', '.agent', 'workflows'),
-        target: path.join(HOME, '.gemini', '.agent', 'workflows'),
-        method: 'copy',
-      },
+      ...listAntigravityRuleLinks(ROOT, ANTIGRAVITY_RULES_DIR),
     ],
   },
   {

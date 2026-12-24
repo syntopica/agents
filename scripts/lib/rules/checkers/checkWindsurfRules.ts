@@ -2,6 +2,7 @@ import path from 'node:path'
 import { toWindsurfRule } from '../converters/toWindsurfRule'
 import { compareRuleFile } from '../helpers/processors/compareRuleFile'
 import { processSourceFile } from '../helpers/processors/processSourceFile'
+import { collectUnexpectedRuleFiles } from './collectUnexpectedRuleFiles'
 
 /**
  * Check if Windsurf rules are in sync
@@ -16,6 +17,7 @@ export async function checkWindsurfRules(
   targetDir: string,
 ) {
   const errors = []
+  const expectedPaths = []
   for (const file of sourceFiles) {
     const { parsed, relativePath } = await processSourceFile(file, sourceDir)
     const expected = toWindsurfRule(parsed, relativePath)
@@ -23,11 +25,13 @@ export async function checkWindsurfRules(
       targetDir,
       relativePath.replace(/\.mdc$/, '.md'),
     )
+    expectedPaths.push(targetPath)
 
     const { missing, outdated } = await compareRuleFile(targetPath, expected)
     if (missing) errors.push(`Missing Windsurf rule: ${targetPath}`)
     else if (outdated) errors.push(`Outdated Windsurf rule: ${targetPath}`)
   }
 
+  errors.push(...(await collectUnexpectedRuleFiles(targetDir, expectedPaths)))
   return errors
 }

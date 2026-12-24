@@ -1,10 +1,12 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
+import { DIST_SKILLS_ANTIGRAVITY_DIR } from '../constants/DIST_SKILLS_ANTIGRAVITY_DIR'
 import { DIST_SKILLS_DIR } from '../constants/DIST_SKILLS_DIR'
 import { DIST_SKILLS_PORTABLE_DIR } from '../constants/DIST_SKILLS_PORTABLE_DIR'
 import { INSTANCE_SKILLS_DIR } from '../constants/INSTANCE_SKILLS_DIR'
 import { MANIFEST_PATH } from '../constants/MANIFEST_PATH'
 import { SKILL_SOURCE_DIRS } from '../constants/SKILL_SOURCE_DIRS'
+import { emitAntigravitySkills } from '../lib/skills/emitters/emitAntigravitySkills'
 import { emitPortableSkillsFromDist } from '../lib/skills/emitters/emitPortableSkillsFromDist'
 import { listSkillDirsAcross } from '../lib/skills/loaders/listSkillDirsAcross'
 import { loadInstanceSkillRules } from '../lib/skills/loaders/loadInstanceSkillRules'
@@ -113,11 +115,16 @@ export const main = async () => {
     distSkillsPortableDir: DIST_SKILLS_PORTABLE_DIR,
   })
 
+  await emitAntigravitySkills(
+    DIST_SKILLS_PORTABLE_DIR,
+    DIST_SKILLS_ANTIGRAVITY_DIR,
+  )
+
   console.log(`Successfully compiled skills to ${DIST_SKILLS_DIR}`)
   console.log(
     `Emitted ${String(portableCount)} portable skills to ${DIST_SKILLS_PORTABLE_DIR}`,
   )
   console.log(
-    'dist/skills is the Claude variant; dist/skills-portable is for other IDEs.',
+    'dist/skills is the Claude variant; dist/skills-antigravity is for Antigravity; dist/skills-portable is for other IDEs.',
   )
 }

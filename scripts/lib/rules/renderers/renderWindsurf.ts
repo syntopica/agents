@@ -1,3 +1,4 @@
+import { ATOMIC_FILE_RULE_SLIM } from '../constants/ATOMIC_FILE_RULE_SLIM'
 import { WINDSURF_HEADER_INTRO } from '../constants/WINDSURF_HEADER_INTRO'
 import { WINDSURF_MAX_CHARS } from '../constants/WINDSURF_MAX_CHARS'
 import { getPriority } from '../resolvers/getPriority'
@@ -12,15 +13,11 @@ import { renderIndexOnly } from './renderIndexOnly'
  */
 
 export function renderWindsurf(bundle: RuleItem[]) {
-  const atomicRule = bundle.find(
-    (item) => item.rel === 'core/atomic-file-rule.mdc',
-  )
   return renderIndexOnly(bundle, {
     format: 'claude',
     title: '# WINDSURF.md',
     headerIntro: WINDSURF_HEADER_INTRO,
-
-    ...(atomicRule?.content ? { embedContent: atomicRule.content } : {}),
+    embedContent: ATOMIC_FILE_RULE_SLIM,
     maxChars: WINDSURF_MAX_CHARS,
     includeShortSummary: true,
     referencePrefix: '@rules/',

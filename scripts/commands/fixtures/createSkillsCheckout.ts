@@ -11,7 +11,7 @@ export const createSkillsCheckout = async () => {
     ['CLAUDE.md', '@rules/'],
     ['AGENTS.md', '@rules/'],
     ['WINDSURF.md', '@rules/'],
-    ['GEMINI.md', '@.agent/rules/'],
+    ['GEMINI.md', '@config/rules/'],
   ] as const) {
     const refs = Array.from(
       { length: 40 },

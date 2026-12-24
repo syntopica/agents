@@ -1,7 +1,9 @@
 import path from 'node:path'
 import { toAntigravityRule } from '../converters/toAntigravityRule'
+import { toAntigravityRuleFileName } from '../converters/toAntigravityRuleFileName'
 import { compareRuleFile } from '../helpers/processors/compareRuleFile'
 import { processSourceFile } from '../helpers/processors/processSourceFile'
+import { collectUnexpectedRuleFiles } from './collectUnexpectedRuleFiles'
 
 /**
  * Check if Antigravity rules are in sync
@@ -16,36 +18,27 @@ export async function checkAntigravityRules(
   targetDir: string,
 ) {
   const errors = []
-  const workflowsDir = path.join(path.dirname(targetDir), 'workflows')
+  const expected = []
   for (const file of sourceFiles) {
-    const { parsed, relativePath } = await processSourceFile(file, sourceDir)
-    const converted = toAntigravityRule(
-      {
-        rel: relativePath,
-        content: parsed.content,
-        ...(parsed.frontmatter
-          ? {
-              frontmatter: parsed.frontmatter,
-            }
-          : {}),
-      },
-
-      relativePath,
+    const { parsed, relativePath: rel } = await processSourceFile(
+      file,
+      sourceDir,
     )
+    const targetPath = path.join(targetDir, toAntigravityRuleFileName(rel))
+    expected.push(targetPath)
 
-    for (const part of converted) {
-      const targetPath = part.isWorkflow
-        ? path.join(workflowsDir, `${part.name}.md`)
-        : path.join(targetDir, `${part.name}.md`)
-
-      const { missing, outdated } = await compareRuleFile(
-        targetPath,
-        part.content,
-      )
-      if (missing) errors.push(`Missing Antigravity rule: ${targetPath}`)
-      else if (outdated) errors.push(`Outdated Antigravity rule: ${targetPath}`)
-    }
+    const { missing, outdated } = await compareRuleFile(
+      targetPath,
+      toAntigravityRule({
+        rel,
+        content: parsed.content,
+        frontmatter: parsed.frontmatter ?? {},
+      }),
+    )
+    if (missing) errors.push(`Missing Antigravity rule: ${targetPath}`)
+    else if (outdated) errors.push(`Outdated Antigravity rule: ${targetPath}`)
   }
 
+  errors.push(...(await collectUnexpectedRuleFiles(targetDir, expected)))
   return errors
 }

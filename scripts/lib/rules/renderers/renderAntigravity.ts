@@ -1,3 +1,4 @@
+import { ATOMIC_FILE_RULE_SLIM } from '../constants/ATOMIC_FILE_RULE_SLIM'
 import { GEMINI_HEADER_INTRO } from '../constants/GEMINI_HEADER_INTRO'
 import { GEMINI_MAX_CHARS } from '../constants/GEMINI_MAX_CHARS'
 import { getActivation } from '../resolvers/getActivation'
@@ -13,20 +14,16 @@ import { renderIndexOnly } from './renderIndexOnly'
  */
 
 export function renderAntigravity(bundle: RuleItem[]) {
-  const atomicRule = bundle.find(
-    (item) => item.rel === 'core/atomic-file-rule.mdc',
-  )
   return renderIndexOnly(bundle, {
     format: 'claude',
     title: '# GEMINI.md',
     headerIntro: GEMINI_HEADER_INTRO,
-
-    ...(atomicRule?.content ? { embedContent: atomicRule.content } : {}),
+    embedContent: ATOMIC_FILE_RULE_SLIM,
     maxChars: GEMINI_MAX_CHARS,
     includeShortSummary: true,
     getRuleRef: getAntigravityReference,
     onLimit: 'error',
 
     getRuleBadges: (item) => [getActivation(item)],
-  }).replace(/(?<!\w)@(?!\.agent\/(?:rules|workflows)\/)/g, '')
+  }).replace(/(?<!\w)@(?!config\/rules\/)/g, '')
 }
