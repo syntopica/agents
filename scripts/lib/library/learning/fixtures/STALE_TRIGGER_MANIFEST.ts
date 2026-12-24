@@ -5,7 +5,7 @@ export const STALE_TRIGGER_MANIFEST: CurationManifest = {
   entries: {
     'frontend-design': {
       state: 'adopted',
-      triggers: ['dame un PDF de contrarider'],
+      triggers: ['convierte la receta de tomate'],
     },
     'core/brp-docs': { state: 'adopted', triggers: ['old phrase'] },
     untouched: { state: 'parked', reason: 'x' },
