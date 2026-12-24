@@ -1,11 +1,21 @@
 import assert from 'node:assert/strict'
-import { readFile, stat, symlink, writeFile } from 'node:fs/promises'
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readlink,
+  stat,
+  symlink,
+  writeFile,
+} from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import type { OwnedRecord } from '../lib/machine/ownership/OwnedRecord'
 import { createFakeInitSystem } from './fixtures/createFakeInitSystem'
 import { createMachineHome } from './fixtures/createMachineHome'
 import { runMachineCommand } from './fixtures/runMachineCommand'
+import { runMachineCommandIn } from './fixtures/runMachineCommandIn'
 
 void test('diff, apply and rollback agree on one domain', async () => {
   const home = await createMachineHome()
@@ -135,4 +145,44 @@ void test('diff refuses what it does not know', async () => {
     domain.report?.domains[0]?.messages[0] ?? '',
     /^unknown domain nonsense/u,
   )
+})
+
+void test('missing build output fails the capabilities domain and no other', async () => {
+  const home = await createMachineHome()
+  const checkout = await mkdtemp(join(tmpdir(), 'unbuilt-checkout-'))
+  const link = join(home, '.claude', 'rules', 'rocket-agents', 'global')
+  await mkdir(join(link, '..'), { recursive: true })
+  await symlink(join(checkout, 'dist', 'gone'), link)
+
+  for (const command of ['diff', 'apply'] as const) {
+    const { status, report, stderr } = runMachineCommandIn({
+      checkout,
+      home,
+      command,
+      args: ['--domain', 'mcp', '--domain', 'capabilities'],
+    })
+    assert.equal(status, 1, stderr)
+    const failed = report?.domains.find(
+      ({ domain }) => domain === 'capabilities',
+    )
+    assert.equal(failed?.status, 'failed')
+    assert.match(
+      failed.messages.join('\n'),
+      /build output is missing: .*rules.*pnpm run build/u,
+    )
+    assert.equal(
+      report?.domains.find(({ domain }) => domain === 'mcp')?.status,
+      'changed',
+    )
+    // The links of the last build stay where they are.
+    assert.equal(await readlink(link), join(checkout, 'dist', 'gone'))
+  }
+
+  const other = runMachineCommandIn({
+    checkout,
+    home,
+    command: 'diff',
+    args: ['--domain', 'mcp'],
+  })
+  assert.equal(other.status, 0, other.stderr)
 })

@@ -15,7 +15,9 @@ import { resolveSelectedDomains } from '../lib/machine/cli/resolveSelectedDomain
 import { resolveServicesPaths } from '../lib/machine/cli/resolveServicesPaths'
 import { resolveTargetPaths } from '../lib/machine/cli/resolveTargetPaths'
 import { toOwnedByTarget } from '../lib/machine/cli/toOwnedByTarget'
+import { collectMissingTargetSources } from '../lib/machine/domains/capabilities/collectMissingTargetSources'
 import { planCapabilityLinks } from '../lib/machine/domains/capabilities/planCapabilityLinks'
+import { toCapabilitiesDomainResult } from '../lib/machine/domains/capabilities/toCapabilitiesDomainResult'
 import { applySelectedMcp } from '../lib/machine/domains/mcp/applySelectedMcp'
 import { preview } from '../lib/machine/domains/mcp/preview'
 import { toMcpDomainResult } from '../lib/machine/domains/mcp/toMcpDomainResult'
@@ -139,15 +141,14 @@ export const main = async () => {
               (change) => `update ${change.key} on ${change.profile}`,
             ),
           },
-          {
-            domain: 'capabilities',
-            status: capabilityChanges.length === 0 ? 'converged' : 'changed',
+          toCapabilitiesDomainResult({
+            missing: await collectMissingTargetSources(capabilityTargets),
             changes: capabilityChanges.length,
             messages: capabilityChanges.map(
               (change) =>
                 `${change.operation} ${change.target} for ${change.id}`,
             ),
-          },
+          }),
           plugins,
           services,
         ] satisfies DomainResult[]

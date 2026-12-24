@@ -19,7 +19,9 @@ import { resolveServicesPaths } from '../lib/machine/cli/resolveServicesPaths'
 import { resolveTargetPaths } from '../lib/machine/cli/resolveTargetPaths'
 import { toOwnedByTarget } from '../lib/machine/cli/toOwnedByTarget'
 import { applySelectedCapabilityLinks } from '../lib/machine/domains/capabilities/applySelectedCapabilityLinks'
+import { collectMissingTargetSources } from '../lib/machine/domains/capabilities/collectMissingTargetSources'
 import { planCapabilityLinks } from '../lib/machine/domains/capabilities/planCapabilityLinks'
+import { toCapabilitiesDomainResult } from '../lib/machine/domains/capabilities/toCapabilitiesDomainResult'
 import { toCapabilityMessages } from '../lib/machine/domains/capabilities/toCapabilityMessages'
 import { toCapabilityOwned } from '../lib/machine/domains/capabilities/toCapabilityOwned'
 import { apply } from '../lib/machine/domains/mcp/apply'
@@ -113,6 +115,9 @@ export const main = async () => {
   const ownedPath = resolveOwnedPath(home)
   const ownedRecord = await readOwned(ownedPath)
   const capabilityTargets = resolveCapabilityTargets()
+  const missingSources = await collectMissingTargetSources(capabilityTargets)
+  const linksCapabilities =
+    selected.includes('capabilities') && missingSources.length === 0
   const capabilityPlans = await Promise.all(
     capabilityTargets.map(async (target) => ({
       target,
@@ -198,9 +203,9 @@ export const main = async () => {
   })
   const capabilityResults = await applySelectedCapabilityLinks({
     targets: capabilityTargets,
-    selected: selected.includes('capabilities'),
+    selected: linksCapabilities,
   })
-  const capabilityOwned = selected.includes('capabilities')
+  const capabilityOwned = linksCapabilities
     ? toCapabilityOwned(capabilityResults)
     : (ownedRecord.capabilities ?? {})
 
@@ -246,12 +251,11 @@ export const main = async () => {
               (change) => `updated ${change.key} on ${change.profile}`,
             ),
           },
-          {
-            domain: 'capabilities',
-            status: capabilityChanges === 0 ? 'converged' : 'changed',
+          toCapabilitiesDomainResult({
+            missing: missingSources,
             changes: capabilityChanges,
             messages: toCapabilityMessages(capabilityResults),
-          },
+          }),
           pluginsDomain,
           servicesDomain,
         ] satisfies DomainResult[]
