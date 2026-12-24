@@ -2,19 +2,12 @@ import { mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { McpManifest } from '../../machine/domains/mcp/types/McpManifest'
-import type { ConnectorDefinition } from '../types/ConnectorDefinition'
+import { createCodexStdioDefinition } from './createCodexStdioDefinition'
 
 export const createCodexStdioDoctorFixture = async (
   failure?: 'initialize' | 'tools-list',
 ) => {
-  const definition: ConnectorDefinition = {
-    id: 'strict-mcp',
-    match: 'strict-mcp',
-    profiles: ['codex'],
-    ownership: 'machine',
-    probe: 'native-cli',
-    criticality: 'required',
-  }
+  const definition = createCodexStdioDefinition()
   const initializeResponse =
     failure === 'initialize'
       ? 'process.exit(45)'

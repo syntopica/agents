@@ -1,47 +1,18 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { createReconciliationFixture } from './fixtures/createReconciliationFixture'
 import { validateReconciliationResult } from './validators/validateReconciliationResult'
 import { validateReconciliationSchema } from './validators/validateReconciliationSchema'
 
 void test('input hashes use a strict normalized array and match every source exactly', () => {
-  const policy = {
-    version: 1 as const,
-    requiredInvariants: ['Never expose credentials.'],
-    officialDocumentationOrigins: {
-      claude: ['https://docs.anthropic.com'],
-      codex: ['https://developers.openai.com'],
-    },
-    maxOutputBytes: 20_000,
-    agentCommand: ['fake-agent'],
-    timeoutMs: 5_000,
-  }
-
+  const fixture = createReconciliationFixture()
+  const { policy, runStartedAt, runEndedAt } = fixture
   const result = {
-    version: 1,
+    ...fixture.result,
     inputHashes: [
       { path: 'canonical/shared.md', sha256: 'a'.repeat(64) },
       { path: 'canonical/codex-overlay.md', sha256: 'b'.repeat(64) },
     ],
-    shared: 'Never expose credentials.\n',
-    claudeOverlay: 'Claude.\n',
-    codexOverlay: 'Codex.\n',
-    claudeDocument: 'Never expose credentials.\n',
-    codexDocument: 'Never expose credentials.\n',
-    documentation: [
-      {
-        provider: 'claude' as const,
-        url: 'https://docs.anthropic.com/en/docs/claude-code',
-        retrievedAt: '2026-08-20T10:00:00.000Z',
-      },
-      {
-        provider: 'codex' as const,
-        url: 'https://developers.openai.com/codex',
-        retrievedAt: '2026-08-20T10:00:00.000Z',
-      },
-    ],
-    decisions: [],
-    warnings: [],
-    unresolvedLimitations: [],
   }
 
   const expectedHashes = {
@@ -53,8 +24,8 @@ void test('input hashes use a strict normalized array and match every source exa
     result,
     policy,
     expectedHashes,
-    new Date(0),
-    new Date('2100-01-01T00:00:00.000Z'),
+    runStartedAt,
+    runEndedAt,
   )
   assert.equal(validated.ok, true)
   assert.deepEqual(
@@ -90,20 +61,16 @@ void test('input hashes use a strict normalized array and match every source exa
       expectedError: /do not match/u,
     },
   ]
-  for (const fixture of cases) {
+  for (const { name, inputHashes, expectedError } of cases) {
     const validated = validateReconciliationResult(
-      { ...result, inputHashes: fixture.inputHashes },
+      { ...result, inputHashes },
       policy,
       expectedHashes,
-      new Date(0),
-      new Date('2100-01-01T00:00:00.000Z'),
+      runStartedAt,
+      runEndedAt,
     )
-    assert.equal(
-      validated.ok,
-      false,
-      `${fixture.name} input hashes must be rejected`,
-    )
-    assert.match(validated.errors.join('\n'), fixture.expectedError)
+    assert.equal(validated.ok, false, `${name} input hashes must be rejected`)
+    assert.match(validated.errors.join('\n'), expectedError)
   }
 
   assert.equal(validateReconciliationSchema(result).length, 0)

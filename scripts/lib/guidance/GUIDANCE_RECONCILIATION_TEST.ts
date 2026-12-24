@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import test from 'node:test'
 import { createSandboxCommand } from './createSandboxCommand'
+import { createReconciliationFixture } from './fixtures/createReconciliationFixture'
 import { parseGuidancePolicy } from './parseGuidancePolicy'
 import { validateClaudeTargetSyntax } from './validators/validateClaudeTargetSyntax'
 import { validateCodexTargetSyntax } from './validators/validateCodexTargetSyntax'
@@ -92,17 +93,7 @@ void test('the sandbox rejects an allowlist path that exposes the home root', ()
 })
 
 void test('policy parsing rejects literal credentials', () => {
-  const policy = {
-    version: 1 as const,
-    requiredInvariants: ['Never expose credentials.'],
-    officialDocumentationOrigins: {
-      claude: ['https://docs.anthropic.com'],
-      codex: ['https://developers.openai.com'],
-    },
-    maxOutputBytes: 20_000,
-    agentCommand: ['fake-agent'],
-    timeoutMs: 5_000,
-  }
+  const { policy } = createReconciliationFixture()
   const rejected = parseGuidancePolicy({
     ...policy,
     agentCommand: ['fake', '--token=supersecretvalue'],
@@ -174,263 +165,81 @@ void test('reconciliation result accepts matching hashes, documentation, and inv
 })
 
 void test('reconciliation result fails closed for stale input hashes', () => {
-  const digest = (value: string) =>
-    createHash('sha256').update(value).digest('hex')
-  const policy = {
-    version: 1 as const,
-    requiredInvariants: ['Never expose credentials.'],
-    officialDocumentationOrigins: {
-      claude: ['https://docs.anthropic.com'],
-      codex: ['https://developers.openai.com'],
-    },
-    maxOutputBytes: 20_000,
-    agentCommand: ['fake-agent'],
-    timeoutMs: 5_000,
-  }
-  const result = {
-    version: 1,
-    inputHashes: [{ path: 'canonical/shared.md', sha256: digest('shared') }],
-    shared: 'Never expose credentials.\n',
-    claudeOverlay: 'Claude.\n',
-    codexOverlay: 'Codex.\n',
-    claudeDocument: 'Never expose credentials.\n',
-    codexDocument: 'Never expose credentials.\n',
-    documentation: [
-      {
-        provider: 'claude' as const,
-        url: 'https://docs.anthropic.com/en/docs/claude-code',
-        retrievedAt: '2026-08-20T10:00:00.000Z',
-      },
-      {
-        provider: 'codex' as const,
-        url: 'https://developers.openai.com/codex',
-        retrievedAt: '2026-08-20T10:00:00.000Z',
-      },
-    ],
-    decisions: [],
-    warnings: [],
-    unresolvedLimitations: [],
-  }
+  const { policy, result, runStartedAt, runEndedAt } =
+    createReconciliationFixture()
   const rejected = validateReconciliationResult(
     result,
     policy,
-    {
-      'canonical/shared.md': digest('changed'),
-    },
-    new Date(0),
-    new Date('2100-01-01T00:00:00.000Z'),
+    { 'canonical/shared.md': 'a'.repeat(64) },
+    runStartedAt,
+    runEndedAt,
   )
   assert.equal(rejected.ok, false)
   assert.match(rejected.errors.join('\n'), /input hashes/u)
 })
 
 void test('reconciliation result rejects an invariant omitted from canonical shared guidance', () => {
-  const digest = (value: string) =>
-    createHash('sha256').update(value).digest('hex')
-  const policy = {
-    version: 1 as const,
-    requiredInvariants: ['Never expose credentials.'],
-    officialDocumentationOrigins: {
-      claude: ['https://docs.anthropic.com'],
-      codex: ['https://developers.openai.com'],
-    },
-    maxOutputBytes: 20_000,
-    agentCommand: ['fake-agent'],
-    timeoutMs: 5_000,
-  }
+  const { policy, result, expectedHashes, runStartedAt, runEndedAt } =
+    createReconciliationFixture()
   const rejected = validateReconciliationResult(
-    {
-      version: 1,
-      inputHashes: [{ path: 'canonical/shared.md', sha256: digest('shared') }],
-      shared: 'Provider-neutral guidance without the invariant.\n',
-      claudeOverlay: 'Claude.\n',
-      codexOverlay: 'Codex.\n',
-      claudeDocument: 'Never expose credentials.\n',
-      codexDocument: 'Never expose credentials.\n',
-      documentation: [
-        {
-          provider: 'claude',
-          url: 'https://docs.anthropic.com/en/docs/claude-code',
-          retrievedAt: '2026-08-20T10:00:00.000Z',
-        },
-        {
-          provider: 'codex',
-          url: 'https://developers.openai.com/codex',
-          retrievedAt: '2026-08-20T10:00:00.000Z',
-        },
-      ],
-      decisions: [],
-      warnings: [],
-      unresolvedLimitations: [],
-    },
+    { ...result, shared: 'Provider-neutral guidance without the invariant.\n' },
     policy,
-    { 'canonical/shared.md': digest('shared') },
-    new Date(0),
-    new Date('2100-01-01T00:00:00.000Z'),
+    expectedHashes,
+    runStartedAt,
+    runEndedAt,
   )
   assert.equal(rejected.ok, false)
   assert.match(rejected.errors.join('\n'), /canonical shared guidance/u)
 })
 
 void test('reconciliation result rejects missing official documentation evidence', () => {
-  const digest = (value: string) =>
-    createHash('sha256').update(value).digest('hex')
-  const policy = {
-    version: 1 as const,
-    requiredInvariants: ['Never expose credentials.'],
-    officialDocumentationOrigins: {
-      claude: ['https://docs.anthropic.com'],
-      codex: ['https://developers.openai.com'],
-    },
-    maxOutputBytes: 20_000,
-    agentCommand: ['fake-agent'],
-    timeoutMs: 5_000,
-  }
-  const result = {
-    version: 1,
-    inputHashes: [{ path: 'canonical/shared.md', sha256: digest('shared') }],
-    shared: 'Never expose credentials.\n',
-    claudeOverlay: 'Claude.\n',
-    codexOverlay: 'Codex.\n',
-    claudeDocument: 'Never expose credentials.\n',
-    codexDocument: 'Never expose credentials.\n',
-    documentation: [
-      {
-        provider: 'claude' as const,
-        url: 'https://docs.anthropic.com/en/docs/claude-code',
-        retrievedAt: '2026-08-20T10:00:00.000Z',
-      },
-    ],
-    decisions: [],
-    warnings: [],
-    unresolvedLimitations: [],
-  }
+  const { policy, result, expectedHashes, runStartedAt, runEndedAt } =
+    createReconciliationFixture()
   const rejected = validateReconciliationResult(
-    result,
+    { ...result, documentation: result.documentation.slice(0, 1) },
     policy,
-    { 'canonical/shared.md': digest('shared') },
-    new Date(0),
-    new Date('2100-01-01T00:00:00.000Z'),
+    expectedHashes,
+    runStartedAt,
+    runEndedAt,
   )
   assert.equal(rejected.ok, false)
   assert.match(rejected.errors.join('\n'), /Codex documentation/u)
 })
 
 void test('reconciliation result rejects unresolved Claude imports in Codex output', () => {
-  const digest = (value: string) =>
-    createHash('sha256').update(value).digest('hex')
-  const policy = {
-    version: 1 as const,
-    requiredInvariants: ['Never expose credentials.'],
-    officialDocumentationOrigins: {
-      claude: ['https://docs.anthropic.com'],
-      codex: ['https://developers.openai.com'],
-    },
-    maxOutputBytes: 20_000,
-    agentCommand: ['fake-agent'],
-    timeoutMs: 5_000,
-  }
-  const result = {
-    version: 1,
-    inputHashes: [{ path: 'canonical/shared.md', sha256: digest('shared') }],
-    shared: 'Never expose credentials.\n',
-    claudeOverlay: 'Claude.\n',
-    codexOverlay: 'Codex.\n',
-    claudeDocument: 'Never expose credentials.\n',
-    codexDocument: '@rules/navigation.md\nNever expose credentials.\n',
-    documentation: [
-      {
-        provider: 'claude' as const,
-        url: 'https://docs.anthropic.com/en/docs/claude-code',
-        retrievedAt: '2026-08-20T10:00:00.000Z',
-      },
-      {
-        provider: 'codex' as const,
-        url: 'https://developers.openai.com/codex',
-        retrievedAt: '2026-08-20T10:00:00.000Z',
-      },
-    ],
-    decisions: [],
-    warnings: [],
-    unresolvedLimitations: [],
-  }
+  const { policy, result, expectedHashes, runStartedAt, runEndedAt } =
+    createReconciliationFixture()
   const rejected = validateReconciliationResult(
-    result,
+    {
+      ...result,
+      codexDocument: '@rules/navigation.md\nNever expose credentials.\n',
+    },
     policy,
-    { 'canonical/shared.md': digest('shared') },
-    new Date(0),
-    new Date('2100-01-01T00:00:00.000Z'),
+    expectedHashes,
+    runStartedAt,
+    runEndedAt,
   )
   assert.equal(rejected.ok, false)
   assert.match(rejected.errors.join('\n'), /Claude import/u)
 })
 
 void test('reconciliation result rejects secret and captured-conversation material', () => {
-  const digest = (value: string) =>
-    createHash('sha256').update(value).digest('hex')
-  const policy = {
-    version: 1 as const,
-    requiredInvariants: ['Never expose credentials.'],
-    officialDocumentationOrigins: {
-      claude: ['https://docs.anthropic.com'],
-      codex: ['https://developers.openai.com'],
-    },
-    maxOutputBytes: 20_000,
-    agentCommand: ['fake-agent'],
-    timeoutMs: 5_000,
-  }
-  const base = {
-    version: 1,
-    inputHashes: [{ path: 'canonical/shared.md', sha256: digest('shared') }],
-    claudeOverlay: 'Claude.\n',
-    codexOverlay: 'Codex.\n',
-    codexDocument: 'Never expose credentials.\n',
-    documentation: [
-      {
-        provider: 'claude' as const,
-        url: 'https://docs.anthropic.com/en/docs/claude-code',
-        retrievedAt: '2026-08-20T10:00:00.000Z',
-      },
-      {
-        provider: 'codex' as const,
-        url: 'https://developers.openai.com/codex',
-        retrievedAt: '2026-08-20T10:00:00.000Z',
-      },
-    ],
-    decisions: [],
-    warnings: [],
-    unresolvedLimitations: [],
-  }
-  const secret = {
-    ...base,
-    shared: 'token=supersecretvalue',
-    claudeDocument: 'Never expose credentials.\n',
-  }
-  const conversation = {
-    ...base,
-    shared: 'Never expose credentials.\n',
-    claudeDocument: '{"type":"session_meta","payload":{}}',
-  }
-  assert.equal(
-    validateReconciliationResult(
-      secret,
-      policy,
-      { 'canonical/shared.md': digest('shared') },
-      new Date(0),
-      new Date('2100-01-01T00:00:00.000Z'),
-    ).ok,
-    false,
-  )
-  assert.equal(
-    validateReconciliationResult(
-      conversation,
-      policy,
-      { 'canonical/shared.md': digest('shared') },
-      new Date(0),
-      new Date('2100-01-01T00:00:00.000Z'),
-    ).ok,
-    false,
-  )
+  const { policy, result, expectedHashes, runStartedAt, runEndedAt } =
+    createReconciliationFixture()
+  for (const unsafe of [
+    { shared: 'token=supersecretvalue' },
+    { claudeDocument: '{"type":"session_meta","payload":{}}' },
+  ])
+    assert.equal(
+      validateReconciliationResult(
+        { ...result, ...unsafe },
+        policy,
+        expectedHashes,
+        runStartedAt,
+        runEndedAt,
+      ).ok,
+      false,
+    )
 })
 
 void test('target syntax validators handle documented Claude imports and every Codex import form', () => {
@@ -462,46 +271,19 @@ void test('target syntax validators handle documented Claude imports and every C
 void test('documentation evidence must be retrieved within the exact run window', () => {
   const runStartedAt = new Date('2026-08-20T10:00:00.000Z')
   const runEndedAt = new Date('2026-08-20T10:10:00.000Z')
-  const policy = {
-    version: 1 as const,
-    requiredInvariants: ['Never expose credentials.'],
-    officialDocumentationOrigins: {
-      claude: ['https://docs.anthropic.com'],
-      codex: ['https://developers.openai.com'],
-    },
-    maxOutputBytes: 20_000,
-    agentCommand: ['fake-agent'],
-    timeoutMs: 5_000,
-  }
+  const { policy, result: base, expectedHashes } = createReconciliationFixture()
   const result = {
-    version: 1,
-    inputHashes: [{ path: 'canonical/shared.md', sha256: 'a'.repeat(64) }],
-    shared: 'Never expose credentials.\n',
-    claudeOverlay: 'Claude.\n',
-    codexOverlay: 'Codex.\n',
-    claudeDocument: 'Never expose credentials.\n',
-    codexDocument: 'Never expose credentials.\n',
-    documentation: [
-      {
-        provider: 'claude' as const,
-        url: 'https://docs.anthropic.com/en/docs/claude-code',
-        retrievedAt: runStartedAt.toISOString(),
-      },
-      {
-        provider: 'codex' as const,
-        url: 'https://developers.openai.com/codex',
-        retrievedAt: runEndedAt.toISOString(),
-      },
-    ],
-    decisions: [],
-    warnings: [],
-    unresolvedLimitations: [],
+    ...base,
+    documentation: base.documentation.map((item, index) => ({
+      ...item,
+      retrievedAt: (index === 0 ? runStartedAt : runEndedAt).toISOString(),
+    })),
   }
   assert.equal(
     validateReconciliationResult(
       result,
       policy,
-      { 'canonical/shared.md': 'a'.repeat(64) },
+      expectedHashes,
       runStartedAt,
       runEndedAt,
     ).ok,
@@ -521,7 +303,7 @@ void test('documentation evidence must be retrieved within the exact run window'
         })),
       },
       policy,
-      { 'canonical/shared.md': 'a'.repeat(64) },
+      expectedHashes,
       runStartedAt,
       runEndedAt,
     )
@@ -531,25 +313,7 @@ void test('documentation evidence must be retrieved within the exact run window'
 })
 
 void test('runtime schema rejects invalid evidence URIs and nested extra properties', () => {
-  const result = {
-    version: 1,
-    inputHashes: [{ path: 'canonical/shared.md', sha256: 'a'.repeat(64) }],
-    shared: 'shared',
-    claudeOverlay: 'claude',
-    codexOverlay: 'codex',
-    claudeDocument: 'claude',
-    codexDocument: 'codex',
-    documentation: [
-      {
-        provider: 'claude',
-        url: 'https://docs.anthropic.com/en/docs/claude-code',
-        retrievedAt: '2026-08-20T10:00:00.000Z',
-      },
-    ],
-    decisions: [],
-    warnings: [],
-    unresolvedLimitations: [],
-  }
+  const { result } = createReconciliationFixture()
   assert.match(
     validateReconciliationSchema({
       ...result,

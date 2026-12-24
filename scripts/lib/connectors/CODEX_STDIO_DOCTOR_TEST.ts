@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { rm } from 'node:fs/promises'
 import test from 'node:test'
+import { createCodexStdioDefinition } from './fixtures/createCodexStdioDefinition'
 import { createCodexStdioDoctorFixture } from './fixtures/createCodexStdioDoctorFixture'
+import { createSecretStdioTargets } from './fixtures/createSecretStdioTargets'
 import { inspectProfileConnectors } from './inspectProfileConnectors'
 import { probeStdioMcp } from './probeStdioMcp'
 import { runConnectorDoctor } from './runConnectorDoctor'
-import type { ConnectorDefinition } from './types/ConnectorDefinition'
 
 void test('explicit Codex doctor probes an enabled required STDIO server with target overrides', async (t) => {
   const fixture = await createCodexStdioDoctorFixture()
@@ -84,24 +85,8 @@ void test('initialize and tools/list failures make the required Codex connector 
 })
 
 void test('missing, disabled, and unknown Codex registrations are never probed', async () => {
-  const definition: ConnectorDefinition = {
-    id: 'strict-mcp',
-    match: 'strict-mcp',
-    profiles: ['codex'],
-    ownership: 'machine',
-    probe: 'native-cli',
-    criticality: 'required',
-  }
-  const targets = new Map([
-    [
-      definition.id,
-      {
-        command: 'secret-command',
-        args: ['secret-argument'],
-        timeoutMs: 1_000,
-      },
-    ],
-  ])
+  const definition = createCodexStdioDefinition()
+  const targets = createSecretStdioTargets()
   for (const listing of [
     [],
     [{ name: 'strict-mcp', enabled: false }],
@@ -130,24 +115,8 @@ void test('missing, disabled, and unknown Codex registrations are never probed',
 })
 
 void test('probe failures use fixed output and unresolved MCP inputs fail their own connector', async () => {
-  const definition: ConnectorDefinition = {
-    id: 'strict-mcp',
-    match: 'strict-mcp',
-    profiles: ['codex'],
-    ownership: 'machine',
-    probe: 'native-cli',
-    criticality: 'required',
-  }
-  const targets = new Map([
-    [
-      definition.id,
-      {
-        command: 'secret-command',
-        args: ['secret-argument'],
-        timeoutMs: 1_000,
-      },
-    ],
-  ])
+  const definition = createCodexStdioDefinition()
+  const targets = createSecretStdioTargets()
   const results = await inspectProfileConnectors(
     'codex',
     [definition],

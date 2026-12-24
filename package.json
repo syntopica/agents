@@ -77,7 +77,7 @@
     "prepare": "lefthook install",
     "lint:suppress": "eslint . --suppress-all",
     "lint:prune": "eslint . --prune-suppressions",
-    "dupes": "baseline-dupes . --threshold 1.31",
+    "dupes": "baseline-dupes .",
     "knip": "knip",
     "deps:graph": "depcruise scripts",
     "type-coverage": "baseline-type-coverage",
