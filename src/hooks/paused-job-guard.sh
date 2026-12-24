@@ -31,12 +31,16 @@ if payload.get("tool_name") != "Bash":
 
 command = (payload.get("tool_input") or {}).get("command") or ""
 
-# `kill -STOP`, `kill -19`, `kill -s STOP`, `killall -STOP`, `pkill -STOP`, and
-# the same for TSTP. The signal has to sit in a flag position: a bare "STOP" in
-# a path or a message is not a signal, and -19 is only a signal after a dash.
+# `kill -STOP`, `kill -s STOP`, `killall -STOP`, `pkill -STOP`, the number, and the
+# same for TSTP. The signal has to sit in a flag position: a bare "STOP" in a path
+# or a message is not a signal, and a number is one only as the first argument
+# (`kill -9 -17` ends process group 17). 19 is STOP on Linux and CONT on macOS.
+flag = r"-(?:-signal[ =]|[sn]\s*)?"
+numbers = "17|18" if sys.platform == "darwin" else "19|20"
 stop_signal = re.search(
-    r"\b(kill|killall|pkill)\b[^|;&\n]*?"
-    r"(-(?:s\s+)?(?:SIG)?(?:STOP|TSTP)\b|-19\b|-(?:SIG)?TSTP\b)",
+    r"\b(?:kill|killall|pkill)\b(?:"
+    r"[^|;&\n]*?\s" + flag + r"(?:SIG)?(?:STOP|TSTP)\b"
+    r"|\s+" + flag + "(?:" + numbers + r")(?=\s|$))",
     command,
 )
 if not stop_signal:

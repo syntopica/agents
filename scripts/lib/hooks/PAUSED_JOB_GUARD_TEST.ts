@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { constants } from 'node:os'
 import test from 'node:test'
 import { runPausedJobGuard } from './runPausedJobGuard'
 
@@ -11,13 +12,18 @@ import { runPausedJobGuard } from './runPausedJobGuard'
  */
 
 void test('fires on every spelling of the stop signal', () => {
+  const { SIGSTOP, SIGTSTP } = constants.signals
   for (const command of [
     'kill -STOP -- -7018',
-    'kill -19 45115',
+    `kill -${String(SIGSTOP)} 45115`,
+    `kill -${String(SIGTSTP)} 45115`,
+    `kill -s ${String(SIGSTOP)} 45115`,
+    `pkill -${String(SIGSTOP)} -f worker`,
+    'pkill --signal STOP worker',
     'kill -s STOP 45115',
     'kill -s SIGSTOP 45115',
     'kill -SIGSTOP 45115',
-    'pkill -STOP -f chdman',
+    'pkill -STOP -f worker',
     'killall -STOP node',
     'kill -TSTP 45115',
   ]) {
@@ -28,8 +34,11 @@ void test('fires on every spelling of the stop signal', () => {
 })
 
 void test('stays silent on resuming and on ordinary termination', () => {
+  const { SIGCONT, SIGSTOP } = constants.signals
   for (const command of [
     'kill -CONT -- -7018',
+    `kill -${String(SIGCONT)} 45115`,
+    `kill -9 -${String(SIGSTOP)}`,
     'kill -TERM -45115',
     'kill -9 45115',
     'kill -KILL -- -7018',
@@ -45,7 +54,7 @@ void test('stays silent when STOP is not in a signal position', () => {
     'grep -c STOP /var/log/job.log',
     'echo "kill the STOP marker" >> notes.md',
     './bin/stop-server.sh && kill -TERM 1',
-    'cat ~/p/arcade/.cache/STOP-list.txt',
+    'cat ~/project/.cache/STOP-list.txt',
   ]) {
     assert.equal(runPausedJobGuard(command), null, command)
   }

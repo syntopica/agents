@@ -13,13 +13,49 @@ import { runBackgroundJobGuard } from './runBackgroundJobGuard'
 void test('fires on a backgrounded long job', () => {
   for (const command of [
     'nohup bin/convert-psx-to-chd.sh 8 > /dev/null 2>&1 &',
-    'cd ~/p/arcade && ./run-import.sh &',
+    'cd ~/project && ./run-import.sh &',
     'setsid ./sync.sh',
     'python3 train.py > train.log 2>&1 & disown',
   ]) {
     const context = runBackgroundJobGuard(command)
     assert.notEqual(context, null, command)
     assert.match(String(context), /stall guard/, command)
+  }
+})
+
+void test('fires wherever the background job sits in the command', () => {
+  for (const command of [
+    './job.sh > log 2>&1 & echo $!',
+    '(./job.sh > log 2>&1 &)',
+    '(cd sub && ./job.sh) & wait',
+    './job.sh & # start',
+    'echo start; nohup ./job.sh > log 2>&1 &',
+    'nohup ./sync.sh --connect-timeout 30 &',
+    '{ ./job.sh; echo done; } &',
+    'for f in a b; do ./job.sh $f; done &',
+    "bash -c './job.sh &'",
+    "ssh -p 22 host 'nohup ./job.sh > log 2>&1 &'",
+    'timeout 5 curl example.com; ./job.sh &',
+  ]) {
+    assert.notEqual(runBackgroundJobGuard(command), null, command)
+  }
+  assert.notEqual(
+    runBackgroundJobGuard('echo start && ./import-all.sh', true),
+    null,
+  )
+})
+
+void test('stays silent on an ampersand that starts no job', () => {
+  for (const command of [
+    'curl "https://example.com/?a=1&b=2"',
+    'make 2>&1 | tee log',
+    'make |& tee log',
+    'make &> log && echo ok',
+    "echo 'run ./job.sh & later'",
+    'ls # ./job.sh &',
+    "cat > run.sh <<'EOF'\n./job.sh &\nEOF",
+  ]) {
+    assert.equal(runBackgroundJobGuard(command), null, command)
   }
 })
 
@@ -41,6 +77,9 @@ void test('stays silent on foreground commands', () => {
 void test('stays silent when the launch already carries a guard', () => {
   for (const command of [
     'nohup timeout --kill-after=30s 4h ./job.sh &',
+    'cd sub && timeout 1h ./job.sh > log 2>&1 & echo $!',
+    "nohup bash -c 'timeout 1h ./job.sh' &",
+    '{ timeout 1h ./job.sh; } &',
     'nohup bin/igir-with-stall-guard.sh mame dat input &',
     'nohup bin/watch-progress.sh 45115 1800 .cache/done.txt &',
   ]) {
@@ -51,6 +90,9 @@ void test('stays silent when the launch already carries a guard', () => {
 void test('stays silent on commands that cannot stall for hours', () => {
   assert.equal(runBackgroundJobGuard('sleep 30 &'), null)
   assert.equal(runBackgroundJobGuard('echo started &'), null)
+  assert.equal(runBackgroundJobGuard('sleep 5 & ./build.sh; wait'), null)
+  assert.equal(runBackgroundJobGuard('sleep 60 && echo ready', true), null)
+  assert.equal(runBackgroundJobGuard('{ sleep 5; echo ready; } &'), null)
 })
 
 void test('ignores tools other than Bash', () => {
