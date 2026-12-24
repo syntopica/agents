@@ -27,14 +27,17 @@ export const planSessionArchive = async (
       skippedMalformed.push(relativePath)
       continue
     }
+    const { size, mtime } = await stat(sourcePath)
+    // The name carries the start; a resumed session is as recent as its file.
+    const lastUsed = mtime > timestamp ? mtime : timestamp
     const currentMonth =
-      timestamp.getUTCFullYear() === policy.now.getUTCFullYear() &&
-      timestamp.getUTCMonth() === policy.now.getUTCMonth()
-    if (currentMonth || timestamp.getTime() >= cutoff) continue
+      lastUsed.getUTCFullYear() === policy.now.getUTCFullYear() &&
+      lastUsed.getUTCMonth() === policy.now.getUTCMonth()
+    if (currentMonth || lastUsed.getTime() >= cutoff) continue
     entries.push({
       sourcePath,
       relativePath,
-      bytes: (await stat(sourcePath)).size,
+      bytes: size,
       timestamp: timestamp.toISOString(),
     })
   }

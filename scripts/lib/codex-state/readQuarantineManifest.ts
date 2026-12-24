@@ -6,7 +6,9 @@ export const readQuarantineManifest = async (
 ): Promise<QuarantineManifest> => {
   try {
     return JSON.parse(await readFile(path, 'utf8')) as QuarantineManifest
-  } catch {
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
+      throw new Error('quarantine manifest is not readable', { cause: error })
     return { version: 1, entries: [] }
   }
 }

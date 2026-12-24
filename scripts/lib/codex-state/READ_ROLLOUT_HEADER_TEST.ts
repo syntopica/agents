@@ -38,13 +38,25 @@ void test('a first usable record other than session_meta is malformed', async ()
   assert.equal(result.summary, 'first record is not session_meta')
 })
 
-void test('the header reader never scans beyond 64 KiB', async () => {
+void test('a valid header longer than 64 KiB is read', async () => {
   const path = await createRollout(
-    `${' '.repeat(65_536)}\n{"type":"session_meta"}\n`,
+    `${JSON.stringify({
+      type: 'session_meta',
+      payload: { id: 'long', base_instructions: 'x'.repeat(70_000) },
+    })}\n`,
   )
 
   const result = await readRolloutHeader(path)
 
-  assert.equal(result.status, 'malformed')
-  assert.equal(result.summary, 'header exceeds 64 KiB')
+  assert.equal(result.status, 'ok')
+  assert.equal(result.sessionId, 'long')
+})
+
+void test('a header longer than 1 MiB is not read and not called malformed', async () => {
+  const path = await createRollout(`{"x":"${'x'.repeat(1_048_576)}"}\n`)
+
+  const result = await readRolloutHeader(path)
+
+  assert.equal(result.status, 'unread')
+  assert.equal(result.summary, 'header exceeds 1 MiB')
 })

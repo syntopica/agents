@@ -1,15 +1,18 @@
 import { ROLLOUT_HEADER_LIMIT } from './constants/ROLLOUT_HEADER_LIMIT'
+import { ROLLOUT_LONG_HEADER_LIMIT } from './constants/ROLLOUT_LONG_HEADER_LIMIT'
 import { readRolloutHead } from './readRolloutHead'
 import type { SessionFinding } from './types/SessionFinding'
 
 export const readRolloutHeader = async (
   path: string,
 ): Promise<SessionFinding> => {
-  const head = await readRolloutHead(path, ROLLOUT_HEADER_LIMIT)
-  const contents = head.toString('utf8')
-  const firstLineEnd = contents.indexOf('\n')
-  if (head.length === ROLLOUT_HEADER_LIMIT && firstLineEnd === -1) {
-    return { path, status: 'malformed', summary: 'header exceeds 64 KiB' }
+  let contents = ''
+  for (const limit of [ROLLOUT_HEADER_LIMIT, ROLLOUT_LONG_HEADER_LIMIT]) {
+    const head = await readRolloutHead(path, limit)
+    contents = head.toString('utf8').trimStart()
+    if (head.length < limit || contents.includes('\n')) break
+    if (limit === ROLLOUT_LONG_HEADER_LIMIT)
+      return { path, status: 'unread', summary: 'header exceeds 1 MiB' }
   }
 
   const firstRecord = contents

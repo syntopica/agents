@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -29,6 +29,9 @@ void test(
     await writeFile(cold, compressed)
     await writeFile(both, ROLLOUT_WITH_SKILL_READ)
     await writeFile(`${both}.zst`, compressed)
+    const written = new Date('2026-01-02T03:04:05.000Z')
+    for (const path of [plain, cold, both, `${both}.zst`])
+      await utimes(path, written, written)
 
     const listed = await listCodexRollouts(sessions)
     assert.deepEqual(new Set(listed), new Set([plain, cold, both]))

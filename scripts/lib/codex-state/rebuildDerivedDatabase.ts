@@ -1,6 +1,5 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { appendQuarantineManifest } from './appendQuarantineManifest'
 import { isCodexActive } from './isCodexActive'
 import { listDatabaseFamily } from './listDatabaseFamily'
 import { quarantineFile } from './quarantineFile'
@@ -57,6 +56,5 @@ export const rebuildDerivedDatabase = async (
       }),
     )
   }
-  await appendQuarantineManifest(options.snapshotDir, entries)
   return { status: 'quarantined', entries, reasons: [] }
 }

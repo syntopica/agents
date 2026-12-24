@@ -1,9 +1,7 @@
-import { constants } from 'node:fs'
-import { chmod, copyFile, mkdir, unlink } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { hashFile } from './hashFile'
+import { applyRestore } from './applyRestore'
 import { isCodexActive } from './isCodexActive'
-import { pathExists } from './pathExists'
+import { planRestore } from './planRestore'
 import { readSessionArchiveManifest } from './readSessionArchiveManifest'
 import type { RestoreSessionArchiveOptions } from './types/RestoreSessionArchiveOptions'
 import type { SessionArchiveResult } from './types/SessionArchiveResult'
@@ -33,24 +31,30 @@ export const restoreSessionArchive = async (
       reasons: ['archive manifest is missing or invalid'],
     }
   }
-  const collisions = []
-  for (const entry of manifest.entries) {
-    if (await pathExists(join(options.sessionsDir, entry.relativePath))) {
-      collisions.push(`restore destination exists: ${entry.relativePath}`)
-    }
-  }
-  if (collisions.length > 0) {
+  const plan = await planRestore(
+    manifest.entries.map((entry) => ({
+      name: entry.relativePath,
+      storedPath: join(options.runDir, entry.relativePath),
+      originalPath: join(options.sessionsDir, entry.relativePath),
+      sha256: entry.sha256,
+      mode: entry.mode,
+    })),
+  )
+  if (plan.collisions.length > 0) {
     return {
       status: 'collision',
       runDir: options.runDir,
       entries: [],
-      reasons: collisions,
+      reasons: plan.collisions,
     }
   }
-  const verificationErrors = await verifySessionArchive(
-    options.runDir,
-    manifest,
-  )
+  const pending = new Set(plan.pending.map(({ name }) => name))
+  const verificationErrors = await verifySessionArchive(options.runDir, {
+    ...manifest,
+    entries: manifest.entries.filter(({ relativePath }) =>
+      pending.has(relativePath),
+    ),
+  })
   if (verificationErrors.length > 0) {
     return {
       status: 'invalid',
@@ -68,17 +72,7 @@ export const restoreSessionArchive = async (
     }
   }
 
-  for (const entry of manifest.entries) {
-    const sourcePath = join(options.runDir, entry.relativePath)
-    const destinationPath = join(options.sessionsDir, entry.relativePath)
-    await mkdir(dirname(destinationPath), { recursive: true })
-    await copyFile(sourcePath, destinationPath, constants.COPYFILE_EXCL)
-    await chmod(destinationPath, entry.mode)
-    if ((await hashFile(destinationPath)) !== entry.sha256) {
-      throw new Error(`restore copy verification failed: ${entry.relativePath}`)
-    }
-    await unlink(sourcePath)
-  }
+  await applyRestore(plan)
   return {
     status: 'restored',
     runDir: options.runDir,

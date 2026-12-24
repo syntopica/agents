@@ -1,5 +1,4 @@
 import { isAbsolute, join, normalize, relative, sep } from 'node:path'
-import { appendQuarantineManifest } from './appendQuarantineManifest'
 import { isCodexActive } from './isCodexActive'
 import { quarantineFile } from './quarantineFile'
 import type { QuarantineResult } from './types/QuarantineResult'
@@ -35,6 +34,5 @@ export const quarantineMalformedSessions = async (
       }),
     )
   }
-  await appendQuarantineManifest(options.snapshotDir, entries)
   return { status: 'quarantined', entries, reasons: [] }
 }

@@ -3,7 +3,6 @@ import { access, mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { appendQuarantineManifest } from './appendQuarantineManifest'
 import { quarantineFile } from './quarantineFile'
 import { restoreQuarantine } from './restoreQuarantine'
 
@@ -15,8 +14,7 @@ void test('quarantine restore is dry-run by default and refuses collisions', asy
   await mkdir(join(codexDir, 'sessions'), { recursive: true })
   await mkdir(snapshotDir)
   await writeFile(sourcePath, 'broken')
-  const entry = await quarantineFile({ sourcePath, codexDir, snapshotDir })
-  await appendQuarantineManifest(snapshotDir, [entry])
+  await quarantineFile({ sourcePath, codexDir, snapshotDir })
 
   const planned = await restoreQuarantine({
     snapshotDir,
@@ -46,7 +44,6 @@ void test('a verified quarantine restores without overwriting', async () => {
   await mkdir(snapshotDir)
   await writeFile(sourcePath, 'database')
   const entry = await quarantineFile({ sourcePath, codexDir, snapshotDir })
-  await appendQuarantineManifest(snapshotDir, [entry])
 
   const restored = await restoreQuarantine({
     snapshotDir,

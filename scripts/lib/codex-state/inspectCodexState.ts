@@ -1,8 +1,8 @@
 import { join } from 'node:path'
 import { listCodexRollouts } from '../library/learning/listCodexRollouts'
-import { CODEX_DATABASES } from './constants/CODEX_DATABASES'
 import { ROLLOUT_READ_BATCH } from './constants/ROLLOUT_READ_BATCH'
 import { inspectRollout } from './inspectRollout'
+import { listCodexDatabases } from './listCodexDatabases'
 import { runSqliteIntegrityCheck } from './runSqliteIntegrityCheck'
 import type { CodexStateReport } from './types/CodexStateReport'
 import type { InspectedRollout } from './types/InspectedRollout'
@@ -11,7 +11,7 @@ export const inspectCodexState = async (
   codexDir: string,
 ): Promise<CodexStateReport> => {
   const databases = await Promise.all(
-    CODEX_DATABASES.map((name) =>
+    (await listCodexDatabases(codexDir)).map((name) =>
       runSqliteIntegrityCheck(join(codexDir, name)),
     ),
   )

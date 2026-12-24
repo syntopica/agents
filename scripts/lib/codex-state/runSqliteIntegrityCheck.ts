@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import { constants } from 'node:fs'
 import { access } from 'node:fs/promises'
+import { readIntegrityOutput } from './readIntegrityOutput'
 import type { DatabaseIntegrity } from './types/DatabaseIntegrity'
 
 export const runSqliteIntegrityCheck = async (
@@ -43,12 +44,7 @@ export const runSqliteIntegrityCheck = async (
       })
     })
     child.on('close', (exitCode) => {
-      const passed = exitCode === 0 && output.trim() === 'ok'
-      resolve(
-        passed
-          ? { path, status: 'ok', summary: 'integrity check passed' }
-          : { path, status: 'corrupt', summary: 'integrity check failed' },
-      )
+      resolve({ path, ...readIntegrityOutput(exitCode, output) })
     })
   })
 }
