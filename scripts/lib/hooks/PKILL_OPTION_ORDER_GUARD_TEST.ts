@@ -42,6 +42,83 @@ void test('allows options before the pattern', () => {
   }
 })
 
+void test('blocks an option after the pattern behind a wrapper', () => {
+  for (const command of [
+    'env pkill -f x -P 1',
+    'env -u HOME LANG=C pkill -f x -P 1',
+    'LANG=C pkill -f x -P 1',
+    'timeout 5 pkill -f x -P 1',
+    'timeout -k 5s 10 pkill -f x -P 1',
+    'sudo -u root pkill -f x -P 1',
+    'sudo -nu root /usr/bin/pkill -f x -P 1',
+    'nohup nice -n 5 pkill -f x -P 1 &',
+    'echo 1 | xargs -I{} pkill -f x -P {}',
+    'if pgrep -f x -P 1; then echo up; fi',
+    'time -p pkill -f x -P 1',
+    'function stop { pkill -f x -P 1; }',
+    '2>/dev/null pkill -f x -P 1',
+  ]) {
+    assert.match(
+      String(runPkillOptionOrderGuard(command)),
+      /before the pattern/,
+      command,
+    )
+  }
+})
+
+void test('blocks an option after the pattern in text a shell runs', () => {
+  for (const command of [
+    "bash -c 'pkill -f x -P 1'",
+    'sudo bash -lc "sleep 1; pkill -f x -P 1"',
+    "sh -o pipefail -c 'pkill -f x -P 1'",
+    "eval 'pkill -f x -P 1'",
+    'bash <<EOF\npkill -f x -P 1\nEOF',
+    'sudo -s <<EOF\npkill -f x -P 1\nEOF',
+    "cat <<'EOF' | bash\npkill -f x -P 1\nEOF",
+    'cat <<EOF\n"$(pkill -f x -P 1)"\nEOF',
+    'pids="$(pgrep -f x -P 1)"',
+    'echo `pgrep -f x -P 1`',
+  ]) {
+    assert.match(
+      String(runPkillOptionOrderGuard(command)),
+      /before the pattern/,
+      command,
+    )
+  }
+})
+
+void test('reads on after a comment, a heredoc or a shift', () => {
+  for (const command of [
+    "# don't match too much\npkill -f x -P 1",
+    "cat > notes.md <<'EOF'\nit's text\nEOF\npkill -f x -P 1",
+    "git commit -m \"$(cat <<'EOF'\nfix: don't stop\nEOF\n)\" && pkill -f x -P 1",
+    'echo $((1 << 2))\npkill -f x -P 1',
+    'pkill -f x 2>&1 -P 1',
+  ]) {
+    assert.match(
+      String(runPkillOptionOrderGuard(command)),
+      /before the pattern/,
+      command,
+    )
+  }
+})
+
+void test('allows a trailing comment and a heredoc that only writes text', () => {
+  for (const command of [
+    'pkill -f name # never add -9',
+    "cat > notes.md <<'EOF'\npkill -f x -P 1\nEOF",
+    'cat >> notes.md <<-EOF\n\tpkill -f x -P 1\n\tEOF\nls -la',
+    'git commit -m "$(cat <<\'EOF\'\nfix: deny pkill -f x -P 1\nEOF\n)"',
+    "cat <<'EOF' | tee notes.md\n$(pkill -f x -P 1)\nEOF",
+    "bash -c 'pkill -P 1 -f x'",
+    'sudo -u root pkill -P 1 -f x',
+    'command -v pkill -a',
+    'echo 1 | xargs pkill -P',
+  ]) {
+    assert.equal(runPkillOptionOrderGuard(command), null, command)
+  }
+})
+
 void test('stays silent when pkill is only text', () => {
   for (const command of [
     'grep -n "pkill -f x -P 1" notes.md',
