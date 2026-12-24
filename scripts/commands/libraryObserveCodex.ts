@@ -8,10 +8,13 @@ import { mergeInvocationCounts } from '../lib/library/learning/mergeInvocationCo
 import { readCodexSkillReadsFromFile } from '../lib/library/learning/readCodexSkillReadsFromFile'
 import { readMachineId } from '../lib/library/learning/readMachineId'
 import { writeInvocationCounts } from '../lib/library/learning/writeInvocationCounts'
+import { assertKnownFlags } from '../lib/machine/cli/assertKnownFlags'
 import { flagValue } from '../lib/machine/cli/flagValue'
 import { flagValues } from '../lib/machine/cli/flagValues'
+import { LIBRARY_OBSERVE_CODEX_FLAGS } from './constants/LIBRARY_OBSERVE_CODEX_FLAGS'
 
 export const main = async () => {
+  assertKnownFlags(process.argv, LIBRARY_OBSERVE_CODEX_FLAGS)
   const home = homedir()
   const asJson = process.argv.includes('--json')
   const libraryFlag = flagValue(process.argv, '--library')

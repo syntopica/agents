@@ -7,12 +7,16 @@ import { chunkRequests } from '../lib/library/learning/chunkRequests'
 import { parseClassifierOutput } from '../lib/library/learning/parseClassifierOutput'
 import { runClassifier } from '../lib/library/learning/runClassifier'
 import { writeProcedureAnchors } from '../lib/library/learning/writeProcedureAnchors'
+import { amountFlag } from '../lib/machine/cli/amountFlag'
+import { assertKnownFlags } from '../lib/machine/cli/assertKnownFlags'
 import { flagValue } from '../lib/machine/cli/flagValue'
 import { CLASSIFY_BATCH_BYTES } from './constants/CLASSIFY_BATCH_BYTES'
+import { LIBRARY_CLASSIFY_FLAGS } from './constants/LIBRARY_CLASSIFY_FLAGS'
 import type { LibraryClassifyClassified } from './types/LibraryClassifyClassified'
 import type { LibraryClassifyParsed } from './types/LibraryClassifyParsed'
 
 export const main = async () => {
+  assertKnownFlags(process.argv, LIBRARY_CLASSIFY_FLAGS)
   const home = homedir()
   const command = flagValue(process.argv, '--command')
 
@@ -26,6 +30,8 @@ export const main = async () => {
     return
   }
 
+  const perBatch = amountFlag(process.argv, '--batch', 160)
+  const minimum = amountFlag(process.argv, '--min', 2)
   const learningFlag = flagValue(process.argv, '--learning')
   const learningDir = resolveLearningDir({
     ...(learningFlag === undefined ? {} : { flag: learningFlag }),
@@ -58,7 +64,6 @@ export const main = async () => {
     }
   }
 
-  const perBatch = Number(flagValue(process.argv, '--batch') ?? '160')
   const batches = chunkRequests(requests, perBatch, CLASSIFY_BATCH_BYTES)
   const batchDir = join(learningDir, 'batches')
   await fs.mkdir(batchDir, { recursive: true })
@@ -91,10 +96,7 @@ export const main = async () => {
     return
   }
 
-  const procedures = aggregateProcedures(
-    classified,
-    Number(flagValue(process.argv, '--min') ?? '2'),
-  )
+  const procedures = aggregateProcedures(classified, minimum)
   await fs.writeFile(
     join(learningDir, 'procedures.json'),
     `${JSON.stringify(procedures, null, 1)}\n`,

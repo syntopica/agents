@@ -12,9 +12,12 @@ import { laneFromContext } from '../lib/library/learning/laneFromContext'
 import { runRouterProbe } from '../lib/library/learning/runRouterProbe'
 import type { RouterOutcome } from '../lib/library/learning/types/RouterOutcome'
 import { validateRouterReachability } from '../lib/library/learning/validators/validateRouterReachability'
+import { assertKnownFlags } from '../lib/machine/cli/assertKnownFlags'
 import { flagValue } from '../lib/machine/cli/flagValue'
+import { LIBRARY_ROUTER_AUDIT_FLAGS } from './constants/LIBRARY_ROUTER_AUDIT_FLAGS'
 
 export const main = async () => {
+  assertKnownFlags(process.argv, LIBRARY_ROUTER_AUDIT_FLAGS)
   const home = homedir()
   const asJson = process.argv.includes('--json')
   const learningFlag = flagValue(process.argv, '--learning')

@@ -12,7 +12,7 @@ export const observeTranscripts = async (
   counted: Record<string, Record<string, number>> = {},
 ): Promise<ObservationResult> => {
   const files = await listTranscriptFiles(root)
-  const sequence: ObservedTurn[] = []
+  const transcripts: ObservedTurn[][] = []
   const index: Record<string, number> = { ...seen }
   const invocationsByFile = { ...counted }
   let skipped = 0
@@ -39,13 +39,15 @@ export const observeTranscripts = async (
     // Seen before counts were kept per transcript: its requests were already
     // handed over, only its invocations were missing.
     if (seen[file] !== modified) {
-      sequence.push(...observed)
+      transcripts.push(observed)
     }
 
     index[file] = modified
   }
 
-  const turns = sequence.filter((turn) => turn.invokedSkill === undefined)
+  const turns = transcripts
+    .flat()
+    .filter((turn) => turn.invokedSkill === undefined)
 
   return {
     summary: {
@@ -57,7 +59,7 @@ export const observeTranscripts = async (
       ),
     },
     turns,
-    sequence,
+    transcripts,
     index,
     invocationsByFile,
   }

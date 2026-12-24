@@ -12,14 +12,21 @@ import { readInvocationCounts } from '../lib/library/learning/readInvocationCoun
 import { remapInvocations } from '../lib/library/learning/remapInvocations'
 import { selectIdleEntries } from '../lib/library/selectors/selectIdleEntries'
 import type { CurationManifest } from '../lib/library/types/CurationManifest'
+import { amountFlag } from '../lib/machine/cli/amountFlag'
+import { assertKnownFlags } from '../lib/machine/cli/assertKnownFlags'
 import { flagValue } from '../lib/machine/cli/flagValue'
+import { LIBRARY_AUTO_FLAGS } from './constants/LIBRARY_AUTO_FLAGS'
 
 export const main = async () => {
+  assertKnownFlags(process.argv, LIBRARY_AUTO_FLAGS)
   const home = homedir()
   const dryRun = process.argv.includes('--dry-run')
   const target = flagValue(process.argv, '--target') ?? 'claude'
   const today =
     flagValue(process.argv, '--date') ?? new Date().toISOString().slice(0, 10)
+  if (Number.isNaN(Date.parse(today)))
+    throw new Error(`--date expects a date, got: ${today}`)
+  const idleDays = amountFlag(process.argv, '--idle-days', 30)
   const libraryFlag = flagValue(process.argv, '--library')
 
   const libraryDir = resolveLibraryDir({
@@ -63,7 +70,7 @@ export const main = async () => {
     target,
     authoredSource: 'rocket-agents',
     today,
-    idleDays: Number(flagValue(process.argv, '--idle-days') ?? '30'),
+    idleDays,
   })
   const applied: string[] = []
   const refused: string[] = []

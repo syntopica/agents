@@ -1,5 +1,4 @@
 import { spawn } from 'node:child_process'
-import { stripNpmChatter } from './stripNpmChatter'
 import type { StageResult } from './types/StageResult'
 
 export const runBinStage = async (
@@ -8,9 +7,13 @@ export const runBinStage = async (
   args: string[],
 ): Promise<StageResult> =>
   new Promise((resolve) => {
-    const child = spawn('npx', ['tsx', binPath, ...args], {
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
+    const child = spawn(
+      process.execPath,
+      ['--import', 'tsx', binPath, ...args],
+      {
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    )
     let output = ''
 
     child.stdout.on('data', (chunk: Buffer) => {
@@ -25,6 +28,6 @@ export const runBinStage = async (
     })
 
     child.on('close', (code) => {
-      resolve({ name, ok: code === 0, output: stripNpmChatter(output) })
+      resolve({ name, ok: code === 0, output })
     })
   })

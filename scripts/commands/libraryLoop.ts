@@ -1,15 +1,26 @@
 import { promises as fs } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { pathExists } from '../lib/codex-state/pathExists'
+import { planLoopStages } from '../lib/library/cli/planLoopStages'
 import { readLoopConfig } from '../lib/library/cli/readLoopConfig'
 import { resolveLearningDir } from '../lib/library/cli/resolveLearningDir'
-import { runBinStage } from '../lib/library/cli/runBinStage'
+import { runLoopStage } from '../lib/library/cli/runLoopStage'
 import type { StageResult } from '../lib/library/cli/types/StageResult'
+import { MAX_LOOP_ATTEMPTS } from '../lib/library/learning/constants/MAX_LOOP_ATTEMPTS'
 import { isLoopDue } from '../lib/library/learning/isLoopDue'
+import { isRetryDue } from '../lib/library/learning/isRetryDue'
+import { readLoopState } from '../lib/library/learning/readLoopState'
+import { selectRetryStages } from '../lib/library/learning/selectors/selectRetryStages'
+import type { LoopState } from '../lib/library/learning/types/LoopState'
 import { writeLoopReport } from '../lib/library/learning/writeLoopReport'
+import { assertKnownFlags } from '../lib/machine/cli/assertKnownFlags'
 import { flagValue } from '../lib/machine/cli/flagValue'
+import { writeFileAtomically } from '../lib/machine/files/writeFileAtomically'
+import { LIBRARY_LOOP_FLAGS } from './constants/LIBRARY_LOOP_FLAGS'
 
 export const main = async () => {
+  assertKnownFlags(process.argv, LIBRARY_LOOP_FLAGS)
   const home = homedir()
   const dryRun = process.argv.includes('--dry-run')
   const learningFlag = flagValue(process.argv, '--learning')
@@ -21,6 +32,10 @@ export const main = async () => {
   })
 
   const reportsDir = join(learningDir, 'reports')
+  const statePath = join(learningDir, 'loop-state.json')
+  const date = new Date().toISOString().slice(0, 10)
+  const state = await readLoopState(statePath)
+  let retried: LoopState | undefined
   const ifDue = flagValue(process.argv, '--if-due')
 
   if (ifDue !== undefined) {
@@ -35,10 +50,13 @@ export const main = async () => {
     const reportNames = await fs.readdir(reportsDir).catch(() => [] as string[])
 
     if (!isLoopDue(reportNames, intervalDays, new Date())) {
-      console.log(
-        `skipped: a report younger than ${String(intervalDays)} day(s) exists in ${reportsDir}`,
-      )
-      return
+      if (!isRetryDue(state, date)) {
+        console.log(
+          `skipped: a report younger than ${String(intervalDays)} day(s) exists in ${reportsDir}`,
+        )
+        return
+      }
+      retried = state
     }
   }
 
@@ -48,73 +66,28 @@ export const main = async () => {
     process.env['LIBRARY_CLASSIFY_COMMAND'] ??
     config.classifyCommand
 
-  const bin = (script: string) => join(process.cwd(), 'scripts', 'bin', script)
-  const passthrough = dryRun ? ['--dry-run'] : []
+  const proceduresPath = join(learningDir, 'procedures.json')
+  const planned = planLoopStages({
+    learningDir,
+    dryRun,
+    classifyCommand,
+    hasProcedures: await pathExists(proceduresPath),
+  })
+  const stages =
+    retried === undefined ? planned : selectRetryStages(planned, retried.failed)
   const results: StageResult[] = []
+  for (const stage of stages) results.push(await runLoopStage(stage))
 
-  results.push(
-    await runBinStage('Observe', bin('run-library-observe.ts'), passthrough),
-  )
-  results.push(
-    await runBinStage(
-      'Observe codex',
-      bin('run-library-observe-codex.ts'),
-      passthrough,
-    ),
-  )
-
-  if (dryRun) {
-    results.push({
-      name: 'Classify',
-      ok: true,
-      output:
-        'skipped: dry runs never spend model quota. Run without --dry-run to classify.',
-    })
-  } else if (classifyCommand === undefined) {
-    results.push({
-      name: 'Classify',
-      ok: true,
-      output:
-        'skipped: no classifier configured. Set classifyCommand in ' +
-        `${join(learningDir, 'loop-config.json')} or pass --classify-command.`,
-    })
-  } else {
-    results.push(
-      await runBinStage('Classify', bin('run-library-classify.ts'), [
-        '--command',
-        classifyCommand,
-      ]),
-    )
-  }
-
-  results.push(
-    await runBinStage('Triggers', bin('run-library-triggers.ts'), passthrough),
-  )
-  results.push(
-    await runBinStage(
-      'Router audit',
-      bin('run-library-router-audit.ts'),
-      passthrough,
-    ),
-  )
-  results.push(
-    await runBinStage('Propose', bin('run-library-propose.ts'), [
-      '--procedures',
-      join(learningDir, 'procedures.json'),
-    ]),
-  )
-  results.push(
-    await runBinStage('Auto-park', bin('run-library-auto.ts'), passthrough),
-  )
-  results.push(
-    await runBinStage('Descriptions', bin('run-library-describe.ts'), []),
-  )
-
-  const date = new Date().toISOString().slice(0, 10)
+  const attempts = (retried?.attempts ?? 0) + 1
   const sections = results.map((result) => ({
     title: result.ok ? result.name : `${result.name} (FAILED)`,
     body: result.output.slice(0, 4000),
   }))
+  if (retried !== undefined)
+    sections.unshift({
+      title: 'Retry',
+      body: `attempt ${String(attempts)} of ${String(MAX_LOOP_ATTEMPTS)}, after these stages failed on ${retried.date}: ${retried.failed.join(', ')}`,
+    })
 
   const failed = results.filter((result) => !result.ok)
 
@@ -126,6 +99,10 @@ export const main = async () => {
     )
   } else {
     const reportPath = await writeLoopReport(reportsDir, date, sections)
+    await writeFileAtomically(
+      statePath,
+      `${JSON.stringify({ date, attempts, failed: failed.map(({ name }) => name) })}\n`,
+    )
     console.log(`report: ${reportPath}`)
   }
 

@@ -7,9 +7,12 @@ import { observeTranscripts } from '../lib/library/learning/observeTranscripts'
 import { readMachineId } from '../lib/library/learning/readMachineId'
 import { readTranscriptIndex } from '../lib/library/learning/readTranscriptIndex'
 import { writeInvocationCounts } from '../lib/library/learning/writeInvocationCounts'
+import { assertKnownFlags } from '../lib/machine/cli/assertKnownFlags'
 import { flagValue } from '../lib/machine/cli/flagValue'
+import { LIBRARY_OBSERVE_FLAGS } from './constants/LIBRARY_OBSERVE_FLAGS'
 
 export const main = async () => {
+  assertKnownFlags(process.argv, LIBRARY_OBSERVE_FLAGS)
   const asJson = process.argv.includes('--json')
   const flag = flagValue(process.argv, '--library')
   const home = homedir()

@@ -5,9 +5,12 @@ import { resolveLibraryDir } from '../lib/library/cli/resolveLibraryDir'
 import { writeCurationManifest } from '../lib/library/cli/writeCurationManifest'
 import { CURATION_STATES } from '../lib/library/constants/CURATION_STATES'
 import type { CurationState } from '../lib/library/types/CurationState'
+import { assertKnownFlags } from '../lib/machine/cli/assertKnownFlags'
 import { flagValue } from '../lib/machine/cli/flagValue'
+import { LIBRARY_CURATE_FLAGS } from './constants/LIBRARY_CURATE_FLAGS'
 
 export const main = async () => {
+  assertKnownFlags(process.argv, LIBRARY_CURATE_FLAGS)
   const flag = flagValue(process.argv, '--library')
   const skill = flagValue(process.argv, '--skill')
   const state = flagValue(process.argv, '--state')

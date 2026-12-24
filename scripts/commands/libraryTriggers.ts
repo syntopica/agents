@@ -12,9 +12,12 @@ import { observeTranscripts } from '../lib/library/learning/observeTranscripts'
 import { replaceTriggersInManifest } from '../lib/library/learning/replaceTriggersInManifest'
 import { selectRecurringTriggers } from '../lib/library/learning/selectors/selectRecurringTriggers'
 import type { ObservationResult } from '../lib/library/learning/types/ObservationResult'
+import { assertKnownFlags } from '../lib/machine/cli/assertKnownFlags'
 import { flagValue } from '../lib/machine/cli/flagValue'
+import { LIBRARY_TRIGGERS_FLAGS } from './constants/LIBRARY_TRIGGERS_FLAGS'
 
 export const main = async () => {
+  assertKnownFlags(process.argv, LIBRARY_TRIGGERS_FLAGS)
   const home = homedir()
   const asJson = process.argv.includes('--json')
   const libraryFlag = flagValue(process.argv, '--library')
@@ -32,6 +35,24 @@ export const main = async () => {
     home,
   })
 
+  const root =
+    flagValue(process.argv, '--transcripts') ??
+    join(home, '.claude', 'projects')
+  const observed: ObservationResult = await observeTranscripts(root, {})
+  // Without this, a machine with no transcripts would erase what others learned.
+  if (Object.keys(observed.invocationsByFile).length === 0) {
+    console.error(`no transcript was read under ${root}; nothing was changed`)
+    process.exitCode = 1
+    return
+  }
+
+  const raw = collectTriggerPhrases(observed.transcripts, 200)
+  const { kept: phrases, dropped } = selectRecurringTriggers(raw)
+  const droppedCount = Object.values(dropped).reduce(
+    (total, list) => total + list.length,
+    0,
+  )
+  // Read after the scan, which takes long enough for a decision to be saved.
   const parsed = await readCurationManifest(libraryDir)
 
   if (!parsed.ok) {
@@ -40,16 +61,6 @@ export const main = async () => {
     return
   }
 
-  const root =
-    flagValue(process.argv, '--transcripts') ??
-    join(home, '.claude', 'projects')
-  const observed: ObservationResult = await observeTranscripts(root, {})
-  const raw = collectTriggerPhrases(observed.sequence, 200)
-  const { kept: phrases, dropped } = selectRecurringTriggers(raw)
-  const droppedCount = Object.values(dropped).reduce(
-    (total, list) => total + list.length,
-    0,
-  )
   const keyIndex = buildSkillKeyIndex(
     Object.keys(parsed.manifest.entries),
     await listSkillPaths(libraryDir),

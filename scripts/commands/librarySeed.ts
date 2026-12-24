@@ -1,4 +1,3 @@
-import { promises as fs } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { listAuthoredBundles } from '../lib/library/cli/listAuthoredBundles'
@@ -7,13 +6,17 @@ import { listSkillBundles } from '../lib/library/cli/listSkillBundles'
 import { readCurationManifest } from '../lib/library/cli/readCurationManifest'
 import { readSkillLock } from '../lib/library/cli/readSkillLock'
 import { resolveLibraryDir } from '../lib/library/cli/resolveLibraryDir'
+import { writeCurationManifest } from '../lib/library/cli/writeCurationManifest'
 import { formatSeedReport } from '../lib/library/formatters/formatSeedReport'
 import { mergeSeedIntoManifest } from '../lib/library/mergeSeedIntoManifest'
 import { seedManifestFromLock } from '../lib/library/seedManifestFromLock'
 import { seedRuleEntries } from '../lib/library/seedRuleEntries'
+import { assertKnownFlags } from '../lib/machine/cli/assertKnownFlags'
 import { flagValue } from '../lib/machine/cli/flagValue'
+import { LIBRARY_SEED_FLAGS } from './constants/LIBRARY_SEED_FLAGS'
 
 export const main = async () => {
+  assertKnownFlags(process.argv, LIBRARY_SEED_FLAGS)
   const asJson = process.argv.includes('--json')
   const dryRun = process.argv.includes('--dry-run')
   const flag = flagValue(process.argv, '--library')
@@ -55,10 +58,7 @@ export const main = async () => {
     : { manifest: seeded, added: Object.keys(seeded.entries) }
 
   if (!dryRun) {
-    await fs.writeFile(
-      join(libraryDir, 'curation.json'),
-      `${JSON.stringify(merged.manifest, null, 2)}\n`,
-    )
+    await writeCurationManifest(libraryDir, merged.manifest)
   }
 
   console.log(formatSeedReport(merged.manifest, asJson))

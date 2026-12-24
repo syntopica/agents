@@ -46,5 +46,5 @@ export const createLibraryHome = async () => {
   await writeSkill('beta', 'first')
   await curate({ alpha: 'adopted', beta: 'adopted' })
 
-  return { library, linkDir, writeSkill, curate, link }
+  return { home, library, linkDir, writeSkill, curate, link }
 }
