@@ -2,15 +2,15 @@ import { spawnSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { resolveLibraryDir } from '../lib/library/cli/resolveLibraryDir'
 import { flagValue } from '../lib/machine/cli/flagValue'
 import { createSkillSourceSnapshot } from '../lib/skill-sources/createSkillSourceSnapshot'
 import { findStaleSkillSourcePin } from '../lib/skill-sources/findStaleSkillSourcePin'
-import { importInstalledSkillSource } from '../lib/skill-sources/importInstalledSkillSource'
 import { parseSkillSourceManifest } from '../lib/skill-sources/parseSkillSourceManifest'
 import { planSkillSourceApply } from '../lib/skill-sources/planSkillSourceApply'
 import { planSkillSourceInstall } from '../lib/skill-sources/planSkillSourceInstall'
+import { reinstallSkillSource } from '../lib/skill-sources/reinstallSkillSource'
 import { resolveSkillSourceManifestPath } from '../lib/skill-sources/resolveSkillSourceManifestPath'
-import { retireInstalledSkills } from '../lib/skill-sources/retireInstalledSkills'
 import { runSkillSourceRefresh } from '../lib/skill-sources/runSkillSourceRefresh'
 
 export const main = async () => {
@@ -27,8 +27,12 @@ export const main = async () => {
     process.exitCode = 1
     return
   }
-  const libraryDir =
-    flagValue(process.argv, '--library') ?? join(homedir(), '.agents')
+  const flag = flagValue(process.argv, '--library')
+  const libraryDir = resolveLibraryDir({
+    ...(flag === undefined ? {} : { flag }),
+    env: process.env,
+    home: homedir(),
+  })
   const parsed = parseSkillSourceManifest(
     JSON.parse(await readFile(manifestPath, 'utf8')) as unknown,
   )
@@ -51,6 +55,15 @@ export const main = async () => {
     return
   }
 
+  const skillkit = spawnSync('skillkit', ['--version'])
+  if (skillkit.status !== 0) {
+    console.error(
+      'skillkit does not run from this PATH. Install it first; nothing was changed.',
+    )
+    process.exitCode = 1
+    return
+  }
+
   const stalePin = findStaleSkillSourcePin(parsed.manifest.sources)
   if (stalePin !== undefined) {
     console.error(stalePin)
@@ -69,25 +82,21 @@ export const main = async () => {
     const source = parsed.manifest.sources.at(index)
     if (source === undefined)
       throw new Error(`${plan.id}: source plan index is inconsistent`)
-    await retireInstalledSkills(
-      source.skills,
-      installedSkillsDir,
-      join(snapshot.snapshotDir, 'installed'),
-    )
-    const result = spawnSync('skillkit', plan.applyArgs, {
-      encoding: 'utf8',
-      stdio: 'pipe',
-    })
-    if (result.stdout.trim() !== '') console.log(result.stdout.trim())
-    if (result.status !== 0) {
-      if (result.stderr.trim() !== '') console.error(result.stderr.trim())
+    try {
+      await reinstallSkillSource({
+        source,
+        applyArgs: plan.applyArgs,
+        installedSkillsDir,
+        libraryDir,
+        backupDir: join(snapshot.snapshotDir, 'installed'),
+      })
+    } catch (error) {
       console.error(
-        `${plan.id}: installation failed; snapshot retained at ${snapshot.snapshotDir}`,
+        `${plan.id}: installation failed: ${(error as Error).message}\nIts installed skills were put back; snapshot retained at ${snapshot.snapshotDir}`,
       )
       process.exitCode = 1
       return
     }
-    await importInstalledSkillSource(source, installedSkillsDir, libraryDir)
   }
   console.log(
     JSON.stringify(

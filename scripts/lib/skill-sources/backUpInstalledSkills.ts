@@ -1,14 +1,13 @@
-import { access, cp, mkdir, rm } from 'node:fs/promises'
+import { access, cp, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
-// skillkit skips a skill that already exists unless --force, and --force also
-// overrides a failed security scan, so the installed copy is moved into the
-// run's backup instead: the install is fresh and the scan still gates it.
-export const retireInstalledSkills = async (
+/** Copies the skills that are installed into `backupDir` and names them. */
+export const backUpInstalledSkills = async (
   skills: readonly string[],
   installedSkillsDir: string,
   backupDir: string,
-): Promise<void> => {
+): Promise<string[]> => {
+  const backedUp: string[] = []
   for (const skill of skills) {
     const installedPath = join(installedSkillsDir, skill)
     const exists = await access(installedPath)
@@ -20,6 +19,7 @@ export const retireInstalledSkills = async (
       recursive: true,
       verbatimSymlinks: true,
     })
-    await rm(installedPath, { recursive: true, force: true })
+    backedUp.push(skill)
   }
+  return backedUp
 }
