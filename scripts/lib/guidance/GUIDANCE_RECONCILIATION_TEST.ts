@@ -444,9 +444,19 @@ void test('target syntax validators handle documented Claude imports and every C
     '@rules/navigation.md',
     '  @rules.md',
     'see @rules.md now',
+    '@~/notes/shared',
+    '@./rules',
+    '@docs/guides/setup',
+    '`@types/node` then @rules/navigation.md',
   ])
     assert.notDeepEqual(validateCodexTargetSyntax(value), [])
-  assert.deepEqual(validateCodexTargetSyntax('ordinary @mention prose'), [])
+  for (const value of [
+    'ordinary @mention prose',
+    'Install @types/node.',
+    'Run `pnpm dlx @scope/tool/bin.js` first.',
+    '```sh\nnpx @scope/tool/bin.js\n```',
+  ])
+    assert.deepEqual(validateCodexTargetSyntax(value), [])
 })
 
 void test('documentation evidence must be retrieved within the exact run window', () => {
