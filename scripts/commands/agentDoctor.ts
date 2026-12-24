@@ -1,5 +1,6 @@
 import { homedir } from 'node:os'
 import { ROOT } from '../constants/ROOT'
+import { createManagedAgentCliEnvironment } from '../lib/connectors/createManagedAgentCliEnvironment'
 import { inspectClaudeConnectorCapability } from '../lib/connectors/inspectClaudeConnectorCapability'
 import { loadConnectorManifest } from '../lib/connectors/loadConnectorManifest'
 import { flagValue } from '../lib/machine/cli/flagValue'
@@ -9,15 +10,16 @@ import { LIVE_PROBES } from '../lib/platform-health/constants/LIVE_PROBES'
 import { detectPlatformRuntime } from '../lib/platform-health/detectPlatformRuntime'
 import { formatHealthMatrix } from '../lib/platform-health/formatters/formatHealthMatrix'
 import { healthExitCode } from '../lib/platform-health/healthExitCode'
+import { inspectLiveProbe } from '../lib/platform-health/inspectLiveProbe'
 import { inspectPlatform } from '../lib/platform-health/inspectPlatform'
 import { loadPlatformManifest } from '../lib/platform-health/loadPlatformManifest'
 import { redactHealthReport } from '../lib/platform-health/redactHealthReport'
 import { redactHealthText } from '../lib/platform-health/redactHealthText'
 import { resolveCapabilityInspectionPaths } from '../lib/platform-health/resolveCapabilityInspectionPaths'
-import { runLiveProbe } from '../lib/platform-health/runLiveProbe'
 
 export const main = async () => {
   const home = homedir()
+  const env = createManagedAgentCliEnvironment(home, process.env)
   const flag = flagValue(process.argv, '--instance')
   const instanceDir = resolveInstanceDir({
     ...(flag === undefined ? {} : { flag }),
@@ -44,7 +46,7 @@ export const main = async () => {
   const report = []
   for (const definition of parsed.manifest.platforms) {
     const runtime = await detectPlatformRuntime(definition, {
-      env: process.env,
+      env,
       home,
     })
     let health = await inspectPlatform({
@@ -71,7 +73,7 @@ export const main = async () => {
           platformId === definition.registryId &&
           !(definition.registryId === 'claude' && capability === 'mcp'),
       )) {
-        health = applyLiveProbe(health, await runLiveProbe(probe))
+        health = applyLiveProbe(health, await inspectLiveProbe(probe, env))
       }
     }
     report.push(health)

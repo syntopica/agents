@@ -41,3 +41,21 @@ void test('an enabled plugin makes its hooks reachable only when it can load', a
     await rm(home, { recursive: true, force: true })
   }
 })
+
+void test('a hook named only in the permissions is unreachable, also before a build', async () => {
+  const home = await mkdtemp(path.join(tmpdir(), 'unreachable-hooks-'))
+  const settings = path.join(home, '.claude/settings.json')
+  const hook = 'stop-verification-gate.sh'
+  await mkdir(path.join(home, '.claude'))
+  await writeFile(
+    settings,
+    JSON.stringify({ permissions: { allow: [`Bash(${hook}:*)`] } }),
+  )
+  assert.ok(findUnreachableHooks(home, path.join(home, 'dist')).includes(hook))
+
+  await writeFile(
+    settings,
+    JSON.stringify({ hooks: { Stop: [{ hooks: [{ command: hook }] }] } }),
+  )
+  assert.ok(!findUnreachableHooks(home, path.join(home, 'dist')).includes(hook))
+})

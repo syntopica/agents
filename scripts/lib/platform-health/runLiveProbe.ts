@@ -12,8 +12,11 @@ export const runLiveProbe = async (
       env,
       shell: false,
     })
+    const base = {
+      platformId: definition.platformId,
+      capability: definition.capability,
+    }
     let output = ''
-    let timedOut = false
 
     child.stdout.on('data', (chunk: Buffer) => {
       output = `${output}${chunk.toString()}`.slice(-65_536)
@@ -23,16 +26,27 @@ export const runLiveProbe = async (
     })
 
     const timer = setTimeout(() => {
-      timedOut = true
       child.kill('SIGTERM')
-      setTimeout(() => child.kill('SIGKILL'), 250).unref()
+      const force = setTimeout(() => child.kill('SIGKILL'), 250)
+      child.on('exit', () => {
+        clearTimeout(force)
+      })
+      // A grandchild can hold the pipes open long after the command is gone.
+      child.stdout.destroy()
+      child.stderr.destroy()
+      resolve({
+        ...base,
+        status: 'failed',
+        summary: 'probe timed out',
+        timedOut: true,
+        exitCode: null,
+      })
     }, definition.timeoutMs)
 
     child.on('error', () => {
       clearTimeout(timer)
       resolve({
-        platformId: definition.platformId,
-        capability: definition.capability,
+        ...base,
         status: 'failed',
         summary: 'probe process could not start',
         timedOut: false,
@@ -42,15 +56,12 @@ export const runLiveProbe = async (
 
     child.on('close', (exitCode) => {
       clearTimeout(timer)
-      const status = classifyLiveProbe(output, exitCode, timedOut)
+      const status = classifyLiveProbe(output, exitCode, definition.capability)
       resolve({
-        platformId: definition.platformId,
-        capability: definition.capability,
+        ...base,
         status,
-        summary: timedOut
-          ? 'probe timed out'
-          : `probe completed with ${status}`,
-        timedOut,
+        summary: `probe completed with ${status}`,
+        timedOut: false,
         exitCode,
       })
     })

@@ -67,3 +67,23 @@ void test('a timeout is failed', async () => {
   assert.equal(result.status, 'failed')
   assert.equal(result.timedOut, true)
 })
+
+void test('a signed-out CLI needs authentication in the security row only', async () => {
+  const command = await createProbeExecutable("printf 'Not logged in\\n'")
+  const result = await runLiveProbe({
+    ...createLiveProbeDefinition(command),
+    capability: 'security',
+  })
+  assert.equal(result.status, 'auth-required')
+})
+
+void test('a grandchild that keeps the pipes open does not hold a timed out probe', async () => {
+  const command = await createProbeExecutable('sleep 20 & sleep 20')
+  const startedAt = performance.now()
+  const result = await runLiveProbe({
+    ...createLiveProbeDefinition(command),
+    timeoutMs: 200,
+  })
+  assert.equal(result.timedOut, true)
+  assert.ok(performance.now() - startedAt < 10_000)
+})

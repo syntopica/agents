@@ -14,9 +14,11 @@ export const inspectCapability = async (
 ): Promise<CapabilityHealth> => {
   if (capability === 'skills') return inspectSkillCapability(paths.skillsDir)
   if (capability === 'rules') return inspectRuleCapability(paths.rulePaths)
-  if (capability === 'hooks') return inspectHookCapability(paths.hookPaths)
+  if (capability === 'hooks')
+    return inspectHookCapability(paths.hookPaths, paths.hookRegistrationHome)
   if (capability === 'plugins')
     return inspectPluginCapability(paths.pluginSettingsPath)
-  if (capability === 'mcp') return inspectMcpCapability(paths.mcpConfigPath)
+  if (capability === 'mcp')
+    return inspectMcpCapability(paths.mcpConfigPath, paths.mcpConfigOptional)
   return inspectSecurityCapability(paths.securitySettingsPaths)
 }

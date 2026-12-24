@@ -1,8 +1,10 @@
 import { constants, promises as fs } from 'node:fs'
+import { findUnregisteredClaudeHooks } from './findUnregisteredClaudeHooks'
 import type { CapabilityHealth } from './types/CapabilityHealth'
 
 export const inspectHookCapability = async (
   paths: string[] | undefined,
+  registrationHome?: string,
 ): Promise<CapabilityHealth> => {
   if (paths === undefined) {
     return {
@@ -22,10 +24,23 @@ export const inspectHookCapability = async (
     if (!executable) unavailable.push(path)
   }
 
+  const unregistered =
+    registrationHome === undefined
+      ? []
+      : findUnregisteredClaudeHooks(registrationHome)
+
+  const missing =
+    unregistered.length === 0
+      ? ''
+      : `, ${String(unregistered.length)} not registered in Claude settings`
+
   return {
     capability: 'hooks',
-    status: unavailable.length === 0 ? 'healthy' : 'failed',
-    summary: `${String(paths.length - unavailable.length)} of ${String(paths.length)} hooks executable`,
-    findings: unavailable,
+    status:
+      unavailable.length === 0 && unregistered.length === 0
+        ? 'healthy'
+        : 'failed',
+    summary: `${String(paths.length - unavailable.length)} of ${String(paths.length)} hooks executable${missing}`,
+    findings: [...unavailable, ...unregistered],
   }
 }

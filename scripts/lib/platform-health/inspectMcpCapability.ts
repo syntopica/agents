@@ -1,15 +1,25 @@
-import { promises as fs } from 'node:fs'
+import { existsSync, promises as fs } from 'node:fs'
 import { extname } from 'node:path'
 import type { CapabilityHealth } from './types/CapabilityHealth'
 
 export const inspectMcpCapability = async (
   configPath: string | undefined,
+  optional = false,
 ): Promise<CapabilityHealth> => {
   if (configPath === undefined) {
     return {
       capability: 'mcp',
       status: 'unsupported',
       summary: 'no MCP adapter',
+      findings: [],
+    }
+  }
+
+  if (optional && !existsSync(configPath)) {
+    return {
+      capability: 'mcp',
+      status: 'healthy',
+      summary: 'no MCP servers configured',
       findings: [],
     }
   }
