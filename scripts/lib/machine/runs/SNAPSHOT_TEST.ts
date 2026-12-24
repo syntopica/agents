@@ -7,6 +7,7 @@ import {
   readdir,
   readFile,
   readlink,
+  realpath,
   rm,
   stat,
   symlink,
@@ -19,6 +20,7 @@ import { createRunId } from './createRunId'
 import { createSnapshot } from './createSnapshot'
 import { listRuns } from './listRuns'
 import { pruneRuns } from './pruneRuns'
+import { resolveLinkedFiles } from './resolveLinkedFiles'
 import { restoreSnapshot } from './restoreSnapshot'
 
 void test('a run id is sortable and carries a suffix', () => {
@@ -187,4 +189,26 @@ void test('pruning keeps the newest runs and whatever is not a run', async () =>
     (await listRuns(work)).map(({ runId }) => runId),
     ['0-notes', ...ids.slice(2)],
   )
+})
+
+void test('a config written through a link is put back', async () => {
+  const work = await mkdtemp(join(tmpdir(), 'machine-run-'))
+  const target = join(work, 'dotfiles.json')
+  const link = join(work, 'config.json')
+  await writeFile(target, '{"before":true}')
+  await symlink(target, link)
+  const files = [link, join(work, 'missing.json'), target]
+
+  assert.deepEqual(await resolveLinkedFiles(files), [await realpath(target)])
+
+  const runDir = join(work, 'runs', 'r1')
+  await createSnapshot({
+    runDir,
+    files: [link, ...(await resolveLinkedFiles([link]))],
+  })
+  await writeFile(link, '{"after":true}')
+  await restoreSnapshot({ runDir })
+
+  assert.equal(await readlink(link), target)
+  assert.equal(await readFile(link, 'utf8'), '{"before":true}')
 })

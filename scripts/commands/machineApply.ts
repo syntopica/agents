@@ -47,6 +47,7 @@ import { toRunReport } from '../lib/machine/report/toRunReport'
 import { createRunId } from '../lib/machine/runs/createRunId'
 import { createSnapshot } from '../lib/machine/runs/createSnapshot'
 import { pruneRuns } from '../lib/machine/runs/pruneRuns'
+import { resolveLinkedFiles } from '../lib/machine/runs/resolveLinkedFiles'
 import type { DomainResult } from '../lib/machine/types/DomainResult'
 
 export const main = async () => {
@@ -152,13 +153,17 @@ export const main = async () => {
   const runId = createRunId(new Date(), Math.random)
   const runsDir = resolveRunsDir(home)
   const runDir = join(runsDir, runId)
+  const configPaths = [
+    ...Object.values(paths),
+    claudeSettingsPaths['claude-personal'],
+    claudeSettingsPaths['claude-secondary'],
+    ownedPath,
+  ]
   await createSnapshot({
     runDir,
     files: [
-      ...Object.values(paths),
-      claudeSettingsPaths['claude-personal'],
-      claudeSettingsPaths['claude-secondary'],
-      ownedPath,
+      ...configPaths,
+      ...(await resolveLinkedFiles(configPaths)),
       ...capabilitySnapshotPaths,
       ...(pluginsManifest === undefined
         ? []

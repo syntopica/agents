@@ -28,12 +28,13 @@ void test('writing creates the parent directory', async () => {
   assert.deepEqual(await readOwned(path), { mcp: { codex: ['a'] } })
 })
 
-void test('a corrupt sidecar reads as empty rather than throwing', async () => {
+void test('a corrupt sidecar stops the run and is left as it is', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'machine-owned-'))
   const path = join(dir, 'owned.json')
 
   await writeOwned(path, { mcp: { codex: ['a'] } })
   await fs.writeFile(path, '{ not json')
 
-  assert.deepEqual(await readOwned(path), {})
+  await assert.rejects(readOwned(path), /is not a valid JSON object/u)
+  assert.equal(await fs.readFile(path, 'utf8'), '{ not json')
 })

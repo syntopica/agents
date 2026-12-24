@@ -1,11 +1,9 @@
-import { promises as fs } from 'node:fs'
+import { readExistingJson } from '../files/readExistingJson'
 import type { OwnedRecord } from './OwnedRecord'
 
-export const readOwned = async (path: string): Promise<OwnedRecord> => {
-  try {
-    const contents = await fs.readFile(path, 'utf8')
-    return JSON.parse(contents) as OwnedRecord
-  } catch {
-    return {}
-  }
-}
+/**
+ * A missing record is empty. One that cannot be used throws: read as empty, the
+ * next write would replace it and disown everything it lists.
+ */
+export const readOwned = async (path: string): Promise<OwnedRecord> =>
+  readExistingJson(path)
