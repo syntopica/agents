@@ -105,18 +105,19 @@ class ProposeTests(unittest.TestCase):
 
     def test_an_answer_in_a_document_is_part_of_the_critique(self) -> None:
         shots = self.shots("a.png")
-        browser = Browser(answers=["summary"], cards={"review.md": "the review"}, sent=1)
+        browser = Browser(answers=["summary"], cards={"CLAUDE.md": "the review"}, sent=1)
         browser.run(self.dir, *shots)
         # No second message asks for a critique that is already there.
         self.assertEqual(browser.messages, ["the question"])
-        self.assertEqual(self.critique(), "summary\n\n# review.md\n\nthe review\n")
-        self.assertEqual((self.dir / "review.md").read_text(), "the review\n")
+        self.assertEqual(self.critique(), "summary\n\n# reply-CLAUDE.md\n\nthe review\n")
+        self.assertEqual((self.dir / "reply-CLAUDE.md").read_text(), "the review\n")
+        self.assertFalse((self.dir / "CLAUDE.md").exists())
 
     def test_a_pdf_answer_is_downloaded(self) -> None:
         browser = Browser(answers=["before", LONG], cards={"answer.pdf": b"%PDF"})
         out = browser.run(self.dir, "--followup", "page", self.message)
-        self.assertEqual((self.dir / "answer.pdf").read_bytes(), b"%PDF")
-        self.assertIn('"files": ["answer.pdf"]', out)
+        self.assertEqual((self.dir / "reply-answer.pdf").read_bytes(), b"%PDF")
+        self.assertIn('"files": ["reply-answer.pdf"]', out)
 
     def test_the_answer_before_the_follow_up_is_not_saved_again(self) -> None:
         (self.dir / "critique.md").write_text("kept")

@@ -508,6 +508,8 @@ def save_card(run_dir: Path, page: str, name: str) -> tuple[Path, str]:
         wait_for(page, f"String(!!({CARD_IMAGE}))", f"the preview of {name}", 60)
         data_url = js(page, f"({CARD_IMAGE}).src")
         return save_beside(target, base64.b64decode(data_url.split(",", 1)[1])), ""
+    # The reply chooses the name, and a CLAUDE.md here would be read as instructions.
+    target = run_dir / f"reply-{target.name}"
     if target.suffix.lower() in TEXT_SUFFIXES:
         text = read_preview(page, name, before)
         return save_beside(target, (text + "\n").encode()), text
