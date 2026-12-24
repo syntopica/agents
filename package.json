@@ -33,7 +33,6 @@
     "skills:portability": "tsx scripts/bin/run-audit-skill-portability.ts",
     "skills:bootstrap": "tsx scripts/bin/run-bootstrap-skill-sources.ts",
     "type-check": "node node_modules/@typescript/native/bin/tsc --noEmit",
-    "skills:version:check": "tsx scripts/bin/run-check-version.ts",
     "sync": "pnpm install && pnpm run build && pnpm run check && pnpm run rules:link && pnpm run skills:link && pnpm run hooks:link",
     "update": "pnpm update && pnpm run sync",
     "validate:install": "python3 -m venv .venv-validate && .venv-validate/bin/pip install skills-ref",
