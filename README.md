@@ -20,7 +20,7 @@ pnpm run check
 Run these commands from a checkout of this repository. Build output stays under
 the ignored `dist/` directory. Installation runs the package's Git-hook setup;
 build and check do not install agent configuration into your home directory. The
-check command formats files and applies lint fixes.
+check command changes no files; `pnpm run format` and `pnpm run lint:fix` do.
 
 ## What is included
 

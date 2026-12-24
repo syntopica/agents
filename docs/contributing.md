@@ -14,10 +14,11 @@ pnpm run check
 pnpm run secrets:check
 ```
 
-The full check formats files, fixes lint, validates rule and skill output, runs
-tests, and checks unused code, dependency boundaries, and type coverage. Inspect
-the working tree afterward. Secret scanning is separate; `pnpm run audit:check`
-can fail for unresolved upstream dependency advisories.
+The full check changes no files. It checks types, formatting and lint, validates
+rule and skill output, runs tests, checks unused code, dependency boundaries,
+type coverage and duplication, and ends with `pnpm run audit:check`, which can
+fail for unresolved upstream dependency advisories. `pnpm run format` and
+`pnpm run lint:fix` are the commands that write. Secret scanning is separate.
 
 Type checking uses the native compiler through `@typescript/native`. The
 `typescript` dependency is an API-compatible alias for analysis tools. Preserve
