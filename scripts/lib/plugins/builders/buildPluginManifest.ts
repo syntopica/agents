@@ -15,9 +15,7 @@ export const buildPluginManifest = (
     description:
       'BRP workflow skills (plan, implement, fix, refactor, test, review, debug, docs) plus a code-quality audit skill, with a cross-stack rules index loaded on demand.',
     author: { name: 'BusiRocket', url: 'https://github.com/BusiRocket' },
-    ...(repositoryUrl
-      ? { repository: { type: 'git', url: repositoryUrl } }
-      : {}),
+    ...(repositoryUrl ? { repository: repositoryUrl } : {}),
     ...(repositoryUrl ? { homepage: repositoryUrl.replace(/\.git$/, '') } : {}),
     ...(license ? { license } : {}),
     keywords: [

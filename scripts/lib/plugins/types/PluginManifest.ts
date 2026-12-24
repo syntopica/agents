@@ -3,7 +3,7 @@ export interface PluginManifest {
   version: string
   description: string
   author: { name: string; url?: string }
-  repository?: { type: string; url: string }
+  repository?: string
   homepage?: string
   license?: string
   keywords?: string[]
