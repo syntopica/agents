@@ -3,7 +3,7 @@ import test from 'node:test'
 import { looksLikeRandomToken } from './looksLikeRandomToken'
 
 void test('a mixed-case token with digits and symbols reads as a secret', () => {
-  assert.equal(looksLikeRandomToken('Kd%L6zwCMuo&p2As96s'), true)
+  assert.equal(looksLikeRandomToken('Zq7#mW2$xT9!bN4&hL6'), true)
 })
 
 void test('an ordinary word is not a secret', () => {

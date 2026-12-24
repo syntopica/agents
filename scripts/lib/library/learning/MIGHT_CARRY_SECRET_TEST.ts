@@ -4,7 +4,7 @@ import { mightCarrySecret } from './mightCarrySecret'
 
 void test('a pasted password-shaped string is caught', () => {
   assert.equal(
-    mightCarrySecret('no me deja entrar, los datos son Kd%L6zwCMuo&p2As96s'),
+    mightCarrySecret('no me deja entrar, los datos son Zq7#mW2$xT9!bN4&hL6'),
     true,
   )
 })

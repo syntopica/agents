@@ -95,7 +95,7 @@ void test('a phrase carrying a pasted credential is never stored as a trigger', 
   const phrases = collectTriggerPhrases(
     [
       [
-        { text: 'no me deja entrar, los datos son Kd%L6zwCMuo&p2As96s' },
+        { text: 'no me deja entrar, los datos son Zq7#mW2$xT9!bN4&hL6' },
         { text: '', invokedSkill: 'brp-todo-work' },
       ],
     ],
