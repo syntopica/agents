@@ -4,14 +4,15 @@ import { join } from 'node:path'
 import { compareRouterExpectationCorpus } from '../lib/hooks/compareRouterExpectationCorpus'
 import { loadRouterExpectations } from '../lib/hooks/loadRouterExpectations'
 import { resolveLearningDir } from '../lib/library/cli/resolveLearningDir'
-import { resolveLibraryDir } from '../lib/library/cli/resolveLibraryDir'
 import { formatRouterOutcomeLine } from '../lib/library/formatters/formatRouterOutcomeLine'
 import { isSkillTarget } from '../lib/library/isSkillTarget'
 import { classifyRouterOutcome } from '../lib/library/learning/classifyRouterOutcome'
+import { LANE_SKILLS } from '../lib/library/learning/constants/LANE_SKILLS'
 import { laneFromContext } from '../lib/library/learning/laneFromContext'
+import { listReachableSkills } from '../lib/library/learning/listReachableSkills'
 import { runRouterProbe } from '../lib/library/learning/runRouterProbe'
 import type { RouterOutcome } from '../lib/library/learning/types/RouterOutcome'
-import { validateRouterReachability } from '../lib/library/learning/validators/validateRouterReachability'
+import { validateLaneSkills } from '../lib/library/learning/validators/validateLaneSkills'
 import { assertKnownFlags } from '../lib/machine/cli/assertKnownFlags'
 import { flagValue } from '../lib/machine/cli/flagValue'
 import { LIBRARY_ROUTER_AUDIT_FLAGS } from './constants/LIBRARY_ROUTER_AUDIT_FLAGS'
@@ -21,30 +22,10 @@ export const main = async () => {
   const home = homedir()
   const asJson = process.argv.includes('--json')
   const learningFlag = flagValue(process.argv, '--learning')
-  const libraryFlag = flagValue(process.argv, '--library')
   const target = flagValue(process.argv, '--target') ?? 'codex'
 
   if (!isSkillTarget(target)) {
     console.error(`unsupported skill target: ${target}`)
-    process.exitCode = 1
-    return
-  }
-
-  const libraryDir = resolveLibraryDir({
-    ...(libraryFlag === undefined ? {} : { flag: libraryFlag }),
-    env: process.env,
-    home,
-  })
-  const reachabilityErrors = await validateRouterReachability(
-    libraryDir,
-    target,
-  )
-  if (reachabilityErrors.length > 0) {
-    console.error(
-      asJson
-        ? JSON.stringify({ target, reachabilityErrors }, null, 2)
-        : reachabilityErrors.join('\n'),
-    )
     process.exitCode = 1
     return
   }
@@ -101,6 +82,15 @@ export const main = async () => {
     })
   }
 
+  // A lane whose skill is missing fails the audit, but says nothing about how
+  // the phrases are routed, so both answers are always reported.
+  const unreachable = validateLaneSkills(
+    LANE_SKILLS,
+    target,
+    await listReachableSkills(target, home),
+  )
+  if (unreachable.length > 0) process.exitCode = 1
+
   const counts = {
     correct: outcomes.filter((outcome) => outcome.verdict === 'correct-lane')
       .length,
@@ -109,21 +99,24 @@ export const main = async () => {
     silent: outcomes.filter((outcome) => outcome.verdict === 'no-lane').length,
   }
 
+  const report = { target, unreachable, counts, corpusDrift, outcomes }
   if (!process.argv.includes('--dry-run')) {
     await fs.writeFile(
       join(learningDir, 'router-audit.json'),
-      `${JSON.stringify({ counts, corpusDrift, outcomes }, null, 2)}\n`,
+      `${JSON.stringify(report, null, 2)}\n`,
     )
   }
 
   console.log(
     asJson
-      ? JSON.stringify({ counts, corpusDrift, outcomes }, null, 2)
+      ? JSON.stringify(report, null, 2)
       : [
           `phrases probed: ${String(outcomes.length)}`,
           `  fired the right lane: ${String(counts.correct)}`,
           `  fired a different lane: ${String(counts.wrong)}`,
           `  fired nothing: ${String(counts.silent)}`,
+          `lane skills ${target} cannot load: ${String(unreachable.length)}`,
+          ...unreachable.map((line) => `  ${line}`),
           `corpus drift vs learned phrases: ${String(corpusDrift.length)}`,
           ...corpusDrift.slice(0, 10).map((line) => `  ${line}`),
           '',

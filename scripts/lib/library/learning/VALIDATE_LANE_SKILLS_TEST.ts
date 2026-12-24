@@ -1,45 +1,21 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { LANE_MARKERS } from '../../hooks/constants/LANE_MARKERS'
+import { LANE_SKILLS } from './constants/LANE_SKILLS'
 import { validateLaneSkills } from './validators/validateLaneSkills'
 
 void test('a lane referencing a missing skill fails reachability', () => {
-  const errors = validateLaneSkills(
-    { debug: ['superpowers:systematic-debugging'] },
-    'codex',
-    { version: 1, entries: {} },
-    [],
-  )
-
-  assert.deepEqual(errors, [
-    'debug: superpowers:systematic-debugging is unreachable for codex',
-  ])
-})
-
-void test('a logical skill resolves through its target alias', () => {
-  const manifest = {
-    version: 1,
-    entries: {
-      'superpowers:systematic-debugging': {
-        state: 'adopted' as const,
-        aliases: { codex: 'superpowers-systematic-debugging' },
-      },
-    },
-  }
-  const errors = validateLaneSkills(
-    { debug: ['superpowers:systematic-debugging'] },
-    'codex',
-    manifest,
+  assert.deepEqual(
+    validateLaneSkills(
+      { debug: ['brp', 'superpowers:systematic-debugging'], docs: [] },
+      'codex',
+      new Set(['brp']),
+    ),
     [
-      {
-        logicalName: 'superpowers:systematic-debugging',
-        curationKey: 'superpowers:systematic-debugging',
-        target: 'codex',
-        targetName: 'superpowers-systematic-debugging',
-      },
+      'debug: superpowers:systematic-debugging is unreachable for codex',
+      'docs: lane must declare a skill or policy-only ownership',
     ],
   )
-
-  assert.deepEqual(errors, [])
 })
 
 void test('a policy-only lane is explicitly reachable without inventing a skill', () => {
@@ -47,9 +23,15 @@ void test('a policy-only lane is explicitly reachable without inventing a skill'
     validateLaneSkills(
       { 'environment-ops': 'policy-only' },
       'codex',
-      { version: 1, entries: {} },
-      [],
+      new Set(),
     ),
     [],
+  )
+})
+
+void test('every lane has both a marker and its skills declared', () => {
+  assert.deepEqual(
+    new Set(Object.keys(LANE_MARKERS)),
+    new Set(Object.keys(LANE_SKILLS)),
   )
 })

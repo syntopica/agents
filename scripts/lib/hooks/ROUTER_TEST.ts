@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { laneFromContext } from '../library/learning/laneFromContext'
 import { LANE_MARKERS } from './constants/LANE_MARKERS'
 import { ROUTER_FIXTURES } from './constants/ROUTER_FIXTURES'
 import { runRouterHook } from './runRouterHook'
@@ -25,19 +26,11 @@ void test('every real prompt reaches its lane', () => {
   )
   assert.equal(ROUTER_FIXTURES.sourceAssociationCount, 144)
   for (const [lane, prompts] of Object.entries(ROUTER_FIXTURES.routes)) {
-    const marker = LANE_MARKERS[lane]
-    assert.ok(marker, `no marker configured for lane ${lane}`)
-
     for (const prompt of prompts) {
       const directive = runRouterHook(prompt)
-      assert.notEqual(
-        directive,
-        null,
-        `expected ${lane}, got silence for: ${prompt}`,
-      )
-      assert.match(
-        String(directive),
-        new RegExp(marker),
+      assert.equal(
+        laneFromContext(directive ?? undefined),
+        lane,
         `wrong lane for: ${prompt}`,
       )
     }

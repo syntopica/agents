@@ -32,7 +32,7 @@ void test('library:loop without a classifier skips Propose and stays in its fold
 })
 
 void test('a failed stage is repeated by a later poll, and the finished ones are not', async () => {
-  // No lane has its skill, so the router audit fails at once instead of probing.
+  // No lane has its skill, so the router audit fails.
   const home = await createLoopHome({})
   const learning = join(home, '.agents-learning')
   const reports = join(learning, 'reports')

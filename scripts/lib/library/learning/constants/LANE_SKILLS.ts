@@ -5,7 +5,7 @@ export const LANE_SKILLS: Record<string, readonly string[] | 'policy-only'> = {
   'stakeholder-recap': ['stakeholder-recap'],
   'lovable-sync': ['lovable-sync'],
   'traffic-client': ['brp-traffic-client'],
-  'contract-ops': ['docx', 'pdf'],
+  'contract-ops': 'policy-only',
   'agent-config': ['brain'],
   debug: ['brp', 'superpowers:systematic-debugging'],
   plan: ['superpowers:brainstorming', 'superpowers:writing-plans'],

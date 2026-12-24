@@ -1,12 +1,7 @@
-import type { CurationManifest } from '../../types/CurationManifest'
-import { resolveLaneSkill } from '../resolveLaneSkill'
-import type { SkillAlias } from '../types/SkillAlias'
-
 export const validateLaneSkills = (
   lanes: Record<string, readonly string[] | 'policy-only'>,
   target: string,
-  manifest: CurationManifest,
-  aliases: SkillAlias[],
+  reachable: ReadonlySet<string>,
 ): string[] => {
   const errors: string[] = []
   for (const [lane, skills] of Object.entries(lanes)) {
@@ -16,7 +11,7 @@ export const validateLaneSkills = (
       continue
     }
     for (const skill of skills) {
-      if (resolveLaneSkill(skill, target, manifest, aliases) === undefined) {
+      if (!reachable.has(skill)) {
         errors.push(`${lane}: ${skill} is unreachable for ${target}`)
       }
     }
