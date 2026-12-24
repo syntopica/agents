@@ -3,8 +3,11 @@ import { join, resolve } from 'node:path'
 import { readAliasedGuidanceFlag } from '../lib/guidance/cli/readAliasedGuidanceFlag'
 import { readGuidanceFlag } from '../lib/guidance/cli/readGuidanceFlag'
 import { guidanceSync } from '../lib/guidance/guidanceSync'
+import { assertKnownFlags } from '../lib/machine/cli/assertKnownFlags'
+import { GUIDANCE_SYNC_FLAGS } from './constants/GUIDANCE_SYNC_FLAGS'
 
 export const main = async (): Promise<void> => {
+  assertKnownFlags(process.argv, GUIDANCE_SYNC_FLAGS)
   const home = readGuidanceFlag(process.argv, '--home') ?? homedir()
   const canonicalDir =
     readAliasedGuidanceFlag(process.argv, '--config', '--canonical-dir') ??
