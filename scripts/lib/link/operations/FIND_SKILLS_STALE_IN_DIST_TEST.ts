@@ -57,3 +57,17 @@ void test('a file deleted from the source makes the compiled copy stale', async 
   ])
   await fs.rm(dir, { recursive: true, force: true })
 })
+
+void test('a Python cache left beside the source does not make the copy stale', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'stale-content-'))
+  const src = path.join(dir, 'src')
+  const dist = path.join(dir, 'dist')
+  await writeSkill(src, 'core/design-quality')
+  await writeSkill(dist, 'core/design-quality')
+  const cache = path.join(src, 'core/design-quality/scripts/__pycache__')
+  await fs.mkdir(cache, { recursive: true })
+  await fs.writeFile(path.join(cache, 'run.cpython-315.pyc'), 'cache')
+
+  assert.deepEqual(await findSkillsStaleInDist([src], dist), [])
+  await fs.rm(dir, { recursive: true, force: true })
+})
