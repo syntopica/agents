@@ -1,5 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { writeFileAtomically } from '../../files/writeFileAtomically'
 import { readClaudeSettings } from './readClaudeSettings'
 import type { ClaudeSettingsPaths } from './types/ClaudeSettingsPaths'
 import type { WriteClaudeSettingsInput } from './types/WriteClaudeSettingsInput'
@@ -29,8 +28,10 @@ export const writeClaudeSettings = async ({
       remoteControlAtStartup: policy.remoteControlAtStartup,
     }
 
-    await mkdir(dirname(paths[profile]), { recursive: true })
-    await writeFile(paths[profile], `${JSON.stringify(next, null, 2)}\n`)
+    await writeFileAtomically(
+      paths[profile],
+      `${JSON.stringify(next, null, 2)}\n`,
+    )
     owned[profile] = [
       'permissions.defaultMode',
       'skipDangerousModePermissionPrompt',

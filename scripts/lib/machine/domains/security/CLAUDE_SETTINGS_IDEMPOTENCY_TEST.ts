@@ -110,5 +110,8 @@ void test('invalid existing JSON is rejected instead of overwritten', async () =
   await writeFile(paths['claude-personal'], '{ invalid')
   await writeFile(paths['claude-secondary'], '{}')
 
-  await assert.rejects(writeClaudeSettings({ paths, policy }), SyntaxError)
+  await assert.rejects(
+    writeClaudeSettings({ paths, policy }),
+    /is not a valid JSON object/u,
+  )
 })
