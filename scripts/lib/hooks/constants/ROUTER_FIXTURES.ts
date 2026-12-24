@@ -5,7 +5,7 @@ import type { RouterFixtures } from './types/RouterFixtures'
 
 /**
  * Router fixtures compiled from the reviewed expectation corpus. Every prompt
- * is copied verbatim from a measured transcript.
+ * is invented; none is copied from a conversation.
  */
 export const ROUTER_FIXTURES = JSON.parse(
   readFileSync(

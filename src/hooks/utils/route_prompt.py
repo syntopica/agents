@@ -112,8 +112,8 @@ ROUTES = [
         "Invoice and tax work. Load the invoice-quarter-close skill for the "
         "method, and verify amounts and status against the live source "
         "(the accounting SaaS, bank exports); never infer them from stale context.",
-        r"\b(factura|facturas|trimestre|iva\b|irpf|the accounting SaaS|movimientos|"
-        r"ep[ií]grafe|hacienda|gastos? deducible|"
+        r"\b(factura|facturas|trimestre|iva\b|irpf|movimientos|"
+        r"ep[ií]grafe|hacienda|gastos? deducibles?|"
         r"modelo 30[03]|modelo 111|cierre trimestral)\b",
     ),
     (
@@ -121,11 +121,13 @@ ROUTES = [
         "Contract production. Collect the missing facts before drafting, and "
         "confirm every date, place, fee and party against what the client sent.",
         r"((generador|generar|hacer|redacta\w*|terminar|falta) .{0,25}contratos?|"
-        # "contrato a <place>" only. "contratos de datos" is a data contract, and
-        # "contratos para X" is too often software talk, so neither routes here.
-        r"contratos? a \w+|"
+        # "contrato a <place>" only. "contratos de datos" is a data contract,
+        # "contratos para X" is too often software talk, and "migra los contratos
+        # a <tool>" is a code task, so none of them routes here.
+        r"\A(?!(?s:.*)\b(migr|convi?ert|refactori[zc])\w*)(?s:.*)\bcontratos? a \w+|"
         r"(el )?[uú]ltimo contrato|contratos? (listos|finales)|"
-        r"mandarlos (a|al) \w+)",
+        r"contratos?\b.{0,80}\bmandarlos (a|al) \w+|"
+        r"mandarlos (a|al) \w+.{0,80}\bcontratos?\b)",
     ),
     (
         "repo-modernization",
@@ -141,17 +143,22 @@ ROUTES = [
         "traffic-client",
         "Use the brp-traffic-client skill: turn the captured traffic into a "
         "direct HTTP client instead of driving the browser.",
+        # A browser tool counts only beside a word for the requests behind it:
+        # tests driven by one are not traffic work.
         r"\b(\.har\b|\bhar\b|har file|copy as fetch|copy as curl|devtools network|"
-        r"network tab|cdp\b|proxy capture|playwright|puppeteer)\b",
+        r"network tab|cdp\b|proxy capture|"
+        r"(scrap\w*|http(?!s?:)|fetch|peticion(es)?|tr[aá]fico|traffic|requests?)\b"
+        r".{0,60}\b(playwright|puppeteer)|"
+        r"(playwright|puppeteer)\b.{0,60}"
+        r"\b(scrap\w*|http(?!s?:)|fetch|peticion(es)?|tr[aá]fico|traffic|requests?))\b",
     ),
     (
         "loop",
         "Recurring-check request. Use the /loop skill to schedule the check on "
         "the asked interval instead of promising periodic updates that never "
         "fire.",
-        # Added 2026-08-24 from router-audit evidence: five measured prompts ask
-        # for a periodic check ("avisame cada 5m", "report cada 10m") and fired
-        # no lane. Verb + interval noun keeps plain "cada X" mentions silent.
+        # Added 2026-08-24 from router-audit evidence: prompts that ask for a
+        # periodic check ("avisame cada 5m", "report cada 10m") fired no lane. Verb + interval noun keeps plain "cada X" mentions silent.
         r"\b(av[ií]sa\w*|reporta?\w*|tick|pon\w* un check|comprueb\w*|"
         r"monitoriz\w*|chequea\w*)\b"
         r".{0,40}\bcada\b ?(\d+ ?(m|min|mins|minutos?|h|horas?)\b|"
@@ -164,7 +171,7 @@ ROUTES = [
         "restate what was already sent.",
         r"\b(discord|slack)\b.{0,60}\b(recap|resumen|mensajes|dice|dijo|"
         r"responder|contestar|update)\b|"
-        r"\b(recap|resumen)\b.{0,40}\b(discord|slack|alex|sam)\b",
+        r"\b(recap|resumen)\b.{0,40}\b(discord|slack)\b",
     ),
     (
         "lovable-sync",
@@ -175,19 +182,18 @@ ROUTES = [
         r"(conversi[oó]n|paridad|migrando|migrar|sincronizar) .{0,40}lovable|"
         r"dise[ñn]o (de|en) lovable|"
         r"se vea .{0,30}en lovable|"
-        r"lovable a (esta app|la app|consumer-o)\b)",
+        r"lovable a (esta app|la app)\b)",
     ),
     (
         "debug",
         "Use the superpowers:systematic-debugging skill before proposing a fix. "
         "Reproduce first; do not guess at the cause.",
-        r"\b(no funciona|no va\b|sigue (sin|igual|fallando|roto)|falla|fallando|"
-        r"est[aá] roto|se ha roto|(has|hemos|hab[eé]is|han) roto|se rompi[oó]|"
-        r"se rompieron|crashe|petado|se cuelga|"
-        r"no carga|no aparece|no sale|no me deja|da error|sale un error|"
+        r"\b(no funcionan?|no va\b|siguen? (sin|igual|fallando|rot[oa]s?)|fallan?|fallando|"
+        r"est[aá]n? rot[oa]s?|se han? roto|(has|hemos|hab[eé]is|han) roto|se rompi[oó]|"
+        r"se rompieron|crashe\w*|petad[oa]s?|se cuelgan?|"
+        r"no cargan?|no aparecen?|no salen?|no me dejan?|dan? error|sale un error|"
         r"sale[n]? mal|aparece[n]? mal|"
-        # Added 2026-08-18 from router-audit evidence: these are verbatim phrasings
-        # the user actually used that fired no lane at all.
+        # Added 2026-08-18 from router-audit evidence: phrasings that fired no lane.
         r"tengo un problema|hay un problema|no reacciona|no inicia|"
         r"no est[aá]n? .{0,20}(linkead\w*|vinculad\w*|asociad\w*)|"
         r"no (soy|somos|es) (capaz|capaces)|\berror(?:es)?\b|"
@@ -200,11 +206,11 @@ ROUTES = [
         "environment-ops",
         "Environment/host work. Confirm which host and environment you are on "
         "before changing anything, and never touch production without saying so.",
-        r"((conectate|conéctate|conecta) .{0,20}(ssh|server-a\.|servidor)|"
+        r"((conectate|conéctate|conecta) .{0,20}(ssh|servidor)|"
         r"acceso ssh|por ssh\b|"
         r"(monta\w*|montes|levanta\w*) .{0,30}(docker|kubernetes|k8s|dev local)|"
         r"funcione? en local con (orbstack|docker)|"
-        r"\bvps\b|desbloquea\w* .{0,30}(ip|server-a\.))",
+        r"\bvps\b|desbloquea\w* .{0,30}ips?\b)",
     ),
     (
         "release",
@@ -228,12 +234,11 @@ ROUTES = [
         "Use the frontend-design skill. Match the existing design system; check "
         "the rendered result rather than assuming the markup is right.",
         # "se ve mal" used to sit in the debug lane, which won the race and sent every
-        # visual complaint to systematic-debugging instead of the design skill. Measured
-        # 2026-08-18: "el header se ve mal en movil" fired debug, never frontend.
+        # visual complaint to systematic-debugging instead of the design skill.
         r"\b(tailwind|\bcss\b|layout|responsive|se ve[n]? (mal|raro|feo|fatal)|"
         r"dise[ñn]o .{0,30}(horrible|anticuado|feo|raro)|"
-        r"monitores?.{0,80}(feo|fe[ií]sim|horrible|anticuado|bonito)|"
-        r"el dise[ñn]o|la interfaz|\bui\b|landing|maquet|en m[oó]vil|"
+        r"monitores?.{0,80}(feo|fe[ií]sim\w*|horrible|anticuado|bonito)|"
+        r"el dise[ñn]o|la interfaz|\bui\b|landing|maquet\w*|en m[oó]vil|"
         r"navegaci[oó]n|chips?|"
         r"scroll|padding|margin|z-index)\b",
     ),
@@ -268,6 +273,33 @@ ROUTES = [
     ),
 ]
 
+
+def instance_patterns():
+    """Read extra patterns per lane from the private skills directory.
+
+    Names of people, clients, servers and tools belong to one installation, so
+    they live in `$AGENTS_INSTANCE_SKILLS_DIR/router-patterns.json` as
+    `{"<lane>": "<regular expression>"}` and never in this file. A missing file
+    or a broken entry adds nothing: routing must not fail on it.
+    """
+    directory = os.environ.get("AGENTS_INSTANCE_SKILLS_DIR")
+    if not directory:
+        return {}
+    try:
+        with open(os.path.join(directory, "router-patterns.json")) as fh:
+            entries = json.load(fh).items()
+    except (OSError, ValueError, AttributeError):
+        return {}
+    patterns = {}
+    for lane, pattern in entries:
+        try:
+            patterns[lane] = re.compile(pattern, re.I)
+        except (re.error, TypeError):
+            continue
+    return patterns
+
+
+INSTANCE = instance_patterns()
 COMPILED = [(name, directive, re.compile(pat, re.I)) for name, directive, pat in ROUTES]
 
 # Several asks in one message: the tail reliably gets dropped.
@@ -309,7 +341,8 @@ def build_context(prompt, fired_lanes):
     lane = None
     notes = []
     for name, directive, pattern in COMPILED:
-        if pattern.search(prompt):
+        extra = INSTANCE.get(name)
+        if pattern.search(prompt) or (extra and extra.search(prompt)):
             if name not in fired_lanes:
                 lane = name
                 notes.append(directive)

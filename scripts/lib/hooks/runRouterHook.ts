@@ -13,11 +13,14 @@ import type { RunRouterHookParsed } from './types/RunRouterHookParsed'
  * @param {string} prompt - The user prompt to route.
  * @param {string} [sessionId] - Session id for per-session lane idempotency;
  *   omitted in most tests so every call routes statelessly.
+ * @param {string} [instanceDir] - Private skills directory with extra patterns;
+ *   unset by default, so this machine's own patterns never decide a test.
  * @returns {string | null} - Injected additionalContext, or null if silent.
  */
 export const runRouterHook = (
   prompt: string,
   sessionId?: string,
+  instanceDir?: string,
 ): string | null => {
   const repoRoot = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
@@ -30,6 +33,7 @@ export const runRouterHook = (
       sessionId ? { prompt, session_id: sessionId } : { prompt },
     ),
     encoding: 'utf8',
+    env: { ...process.env, AGENTS_INSTANCE_SKILLS_DIR: instanceDir },
   }).trim()
 
   if (raw === '') return null

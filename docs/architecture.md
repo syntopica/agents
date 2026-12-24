@@ -34,7 +34,9 @@ packages the Claude bundle and generates Codex agent definitions.
 
 An optional `AGENTS_INSTANCE_SKILLS_DIR` supplies private skills and a
 `skill-rules.map.json` fragment. Duplicate names across engine and instance
-roots fail compilation. The public `llms.txt` generator reads only the tracked
+roots fail compilation. A `router-patterns.json` in the same directory,
+`{"<lane>": "<regular expression>"}`, adds the names of one installation to the
+prompt router. The public `llms.txt` generator reads only the tracked
 `src/skills/`, and a test fails when the file no longer matches them.
 
 ## Client installation
