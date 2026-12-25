@@ -155,17 +155,18 @@ focus from the real Chrome. Which Orca profile holds the ChatGPT login moves: on
 `orca tab profile list --json`, open chatgpt.com in the likely one and check for
 a `.ProseMirror` composer before a run, then pass its id as
 `CHATGPT_ORCA_PROFILE` (unset means `default`). A "timed out waiting for the
-composer" means the chosen profile is logged out. ChatGPT cannot read the
-repository, so its `prompt.md` inlines the brief and `components.md` (the whole
-inventory, under its own heading, in the first message), drops the "source of
-these screens" bullet, and asks for the mockups "in this same reply" instead of
-as files. Ask for the written sections before the images: on 2026-10-15 two of
-three runs answered with mockups only and no text, which then took a follow-up
-message in the same chat. Split the prompt in two the same way for research: the
-first message carries the brief, the screenshots and only the research step
-(method step 1); the critique and the mockups go as a `--followup` once the
-answer names at least four products with sources. A single prompt that asks for
-everything lets ChatGPT skip the research, as it did on 2026-11-25. Then:
+composer" means the page is still loading or the chosen profile is logged out.
+ChatGPT cannot read the repository, so its `prompt.md` inlines the brief and
+`components.md` (the whole inventory, under its own heading, in the first
+message), drops the "source of these screens" bullet, and asks for the mockups
+"in this same reply" instead of as files. Ask for the written sections before
+the images: on 2026-10-15 two of three runs answered with mockups only and no
+text, which then took a follow-up message in the same chat. Split the prompt in
+two the same way for research: the first message carries the brief, the
+screenshots and only the research step (method step 1); the critique and the
+mockups go as a `--followup` once the answer names at least four products with
+sources. A single prompt that asks for everything lets ChatGPT skip the
+research, as it did on 2026-11-25. Then:
 
 ```bash
 timeout 4000 /opt/homebrew/bin/python3.13 -I ~/.claude/skills/design-quality/scripts/chatgpt_propose.py \
