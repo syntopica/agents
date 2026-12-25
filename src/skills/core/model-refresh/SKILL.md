@@ -63,7 +63,7 @@ day.
 ## Fixed constraints
 
 - Codex runs only the configured default model; tune effort, never the model.
-  Ask the owner before every Codex launch, with the run count.
+  Ask the owner before a Codex launch they did not request, with the run count.
 - A model refresh never changes which model a client uses by itself; it records
   what the owner configured.
 
