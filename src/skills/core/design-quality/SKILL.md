@@ -164,9 +164,10 @@ the repository as extra context.
    chat. With "usando claude" you do the research yourself with web search
    before writing anything. When a market study of the screen already exists
    (yours, or one in the repository), attach it whole to that first turn, minus
-   private data, and ask only for what it lacks or gets wrong. On 2026-12-26 a
-   finished 25,000-word study went in as a one-page summary, and ChatGPT
-   researched the same products again until the owner noticed.
+   private data, as the starting point, and leave the model free to research
+   anything else it wants (owner, 2026-12-26). On 2026-12-26 a finished
+   25,000-word study went in as a one-page summary, and ChatGPT researched the
+   same products again until the owner noticed.
 6. **Check before showing.** Read every mockup. Reject and resume (same session)
    any mockup that drops a component listed in `components.md`, invents data
    presented as real, or ignores the brief's persona, and any critique point
