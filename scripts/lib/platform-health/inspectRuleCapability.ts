@@ -1,4 +1,4 @@
-import { promises as fs } from 'node:fs'
+import { resolveReadableRulePath } from './resolveReadableRulePath'
 import type { CapabilityHealth } from './types/CapabilityHealth'
 
 export const inspectRuleCapability = async (
@@ -15,11 +15,7 @@ export const inspectRuleCapability = async (
 
   const missing: string[] = []
   for (const path of paths) {
-    const readable = await fs
-      .access(path)
-      .then(() => true)
-      .catch(() => false)
-    if (!readable) missing.push(path)
+    if ((await resolveReadableRulePath(path)) === undefined) missing.push(path)
   }
 
   return {

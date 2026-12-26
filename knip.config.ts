@@ -35,7 +35,7 @@ const config: KnipConfiguration = {
   // it can resolve becomes a permanent "Remove from ignoreBinaries" hint, and
   // codex, claude, gemini, antigravity, uvx, jq, rg and shellcheck were all
   // reported as exactly that.
-  ignoreBinaries: ['gitleaks', 'skillkit', 'pipx', 'skills-ref', 'sqlite3'],
+  ignoreBinaries: ['gitleaks', 'skillkit', 'sqlite3', 'systemd-analyze'],
 }
 
 export default config
