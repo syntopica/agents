@@ -39,15 +39,16 @@ export const LIVE_PROBES: LiveProbeDefinition[] = [
   {
     platformId: 'cursor',
     capability: 'security',
-    command: 'cursor-agent',
-    args: ['status'],
+    command: 'grok',
+    args: ['whoami'],
     timeoutMs: 10_000,
   },
   {
     platformId: 'cursor',
     capability: 'mcp',
-    command: 'cursor-agent',
-    args: ['mcp', 'list'],
+    command: 'grok',
+    // Its `mcp list` omits the servers it takes from Claude and Cursor files.
+    args: ['mcp', 'doctor', 'codegraph'],
     timeoutMs: 30_000,
   },
 ]
