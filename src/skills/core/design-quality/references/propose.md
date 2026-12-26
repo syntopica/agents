@@ -166,7 +166,9 @@ two the same way for research: the first message carries the brief, the
 screenshots and only the research step (method step 1); the critique and the
 mockups go as a `--followup` once the answer names at least four products with
 sources. A single prompt that asks for everything lets ChatGPT skip the
-research, as it did on 2026-11-25. Then:
+research, as it did on 2026-11-25. An existing market study goes with that first
+message as one Markdown attachment, without private data (a 25,000-word file
+uploaded on 2026-12-26). Then:
 
 ```bash
 timeout 4000 /opt/homebrew/bin/python3.13 -I ~/.claude/skills/design-quality/scripts/chatgpt_propose.py \
