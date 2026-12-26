@@ -189,6 +189,20 @@ def wait_for(page: str, expression: str, what: str, limit_s: int) -> None:
         time.sleep(POLL_S)
 
 
+def leave_codex_mode(page: str) -> None:
+    """Switch the page to plain chat: ChatGPT reopens in the last mode used, and Codex mode has no
+    chat model picker and spends Codex quota (2026-12-26)."""
+    button = """[...document.querySelectorAll('button[aria-label^="Cambiar de modo"]')]"""
+    in_codex = f"String({button}.some(b => b.getAttribute('aria-label').endsWith('Codex')))"
+    if js(page, in_codex) != "true":
+        return
+    js(page, f"(() => {{ const e = {button}[0]; {PRESS}; return 'ok' }})()")
+    entry = "[...document.querySelectorAll('[role=menuitem]')].find(i => i.innerText.startsWith('ChatGPT'))"
+    wait_for(page, f"String(!!{entry})", "the mode menu", 30)
+    js(page, f"(() => {{ const e = {entry}; {PRESS}; return 'ok' }})()")
+    wait_for(page, f"String({in_codex} === 'false')", "the switch out of Codex mode", 30)
+
+
 def select_model(page: str) -> None:
     """Pick the newest GPT model the ChatGPT picker offers, and fail loudly when none parses."""
     wait_for(page, f"String(!!document.querySelector({json.dumps(PICKER)}))", "the model picker", 60)
@@ -252,6 +266,7 @@ def main() -> None:
     wait_for(
         page, 'String(!!document.querySelector(".ProseMirror"))', "the composer", COMPOSER_WAIT_S
     )
+    leave_codex_mode(page)
     select_model(page)
 
     attach(page, shots)

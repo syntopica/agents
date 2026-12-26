@@ -98,6 +98,27 @@ class ProposeTests(unittest.TestCase):
     def critique(self) -> str:
         return (self.dir / "critique.md").read_text()
 
+    def test_a_page_left_in_codex_mode_is_switched_to_chat(self) -> None:
+        state, pressed = {"mode": "Codex", "menu": False}, []
+
+        def js(page: str, expression: str) -> str:
+            if "pointerdown" in expression:
+                if state["menu"]:
+                    state["mode"] = "ChatGPT"
+                state["menu"] = True
+                pressed.append(expression)
+                return "ok"
+            if "role=menuitem" in expression:
+                return str(state["menu"]).lower()
+            in_codex = state["mode"] == "Codex"
+            return str(in_codex is ("=== 'false'" not in expression)).lower()
+
+        with mock.patch.object(propose, "js", js):
+            propose.leave_codex_mode("page")
+            self.assertEqual((state["mode"], len(pressed)), ("ChatGPT", 2))
+            propose.leave_codex_mode("page")
+        self.assertEqual(len(pressed), 2)
+
     def test_a_question_without_screenshots_is_sent(self) -> None:
         browser = Browser(answers=["short"])
         browser.run(self.dir)
