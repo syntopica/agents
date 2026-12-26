@@ -41,7 +41,7 @@ __pycache__/
 TODO.md
 TODO_LOG.md
 TODO-skills-audit.md
-# The format 2 backlog: a symlink to the private instance (agents-backlog/).
+# The format 2 backlog: a symlink to the private instance (.agents-backlog/).
 /.tadu
 
 # Machine manifests are instance data and live in the private instance;
