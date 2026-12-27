@@ -1,8 +1,10 @@
 # Contributing
 
-Use `AGENTS.md` for operational constraints and the [README](../README.md) for
-the build sequence. Canonical source lives in `src/` and `scripts/`; `dist/` is
-generated and ignored.
+Read [AGENTS.md](../AGENTS.md) for operational constraints. Follow the
+[pnpm installation guide](https://pnpm.io/installation) if you need pnpm. Run
+the [install and build steps](../README.md#build-for-several-clients) before the
+checks below. Edit `src/` and `scripts/`. Git ignores the generated files in
+`dist/`.
 
 ## Checks
 
@@ -14,11 +16,12 @@ pnpm run check
 pnpm run secrets:check
 ```
 
-The full check changes no files. It checks types, formatting and lint, validates
-rule and skill output, runs tests, checks unused code, dependency boundaries,
-type coverage and duplication, and ends with `pnpm run audit:check`, which can
-fail for unresolved upstream dependency advisories. `pnpm run format` and
-`pnpm run lint:fix` are the commands that write. Secret scanning is separate.
+The full check leaves source files and client configuration alone. It checks
+types, formatting and lint, validates rule and skill output, runs tests, checks
+unused code, dependency boundaries, type coverage and duplication, and ends with
+`pnpm run audit:check`, which can fail for unresolved upstream dependency
+advisories. `pnpm run format` and `pnpm run lint:fix` are the commands that
+write. Secret scanning is separate.
 
 Type checking uses the native compiler through `@typescript/native`. The
 `typescript` dependency is an API-compatible alias for analysis tools. Preserve

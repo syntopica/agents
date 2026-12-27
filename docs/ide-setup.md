@@ -1,11 +1,53 @@
 # Client setup and diagnostics
 
-Start with the build and verification commands in the [README](../README.md).
-Review generated artifacts under `dist/` before installing them. Each linker
-below changes user-level configuration; run only the installations you intend to
-use.
+Start with the [build example](../README.md#build-for-several-clients). The
+[contributor guide](contributing.md#checks) covers full verification. Neither
+step installs user-level client configuration.
+
+## Inspect the build
+
+| Output                     | Contents                                                                   |
+| -------------------------- | -------------------------------------------------------------------------- |
+| `dist/global/`             | Client rule files, including hidden directories for Cursor and Claude Code |
+| `dist/markdown/`           | Instruction indexes and the combined rule text                             |
+| `dist/skills/`             | Claude skills from `src/skills/` with generated rule references            |
+| `dist/skills-portable/`    | Skills without Claude-specific metadata                                    |
+| `dist/skills-antigravity/` | Skills with rule paths for Antigravity                                     |
+| `dist/agents/codex/`       | Codex agent definitions in TOML                                            |
+| `dist/plugins/claude/`     | Claude Code plugin with its own copies of the skills, agents and hooks     |
+
+Leave `AGENTS_INSTANCE_SKILLS_DIR` unset for a public build. If you set it, the
+compiler includes skills from that directory and reads its optional
+`skill-rules.map.json`. Your installed list can then differ from
+[llms.txt](../llms.txt), which lists only public skills.
+
+## Try the router offline
+
+After building, run just the prompt hook from the checkout with Bash and
+Python 3. It reads one synthetic prompt from standard input. It does not start
+Claude Code, call a model or run the suggested skill.
+
+```bash
+printf '%s\n' '{"prompt":"Write a README"}' | bash dist/plugins/claude/hooks/user-prompt-skill-router.sh
+```
+
+```text
+{"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "Use the brp-docs skill: write for a future reader who lacks this session's context."}}
+```
+
+The router matches the word `README`. An unmatched prompt can produce no output.
+When the client supplies a session ID, the router records which suggestions it
+has made in a temporary file so it can skip repeats.
 
 ## Global installation
+
+Each linker can change several clients. Review the
+[rule destinations](../scripts/lib/link/constants/IDE_RULE_TARGETS.ts) and
+[skill destinations](../scripts/lib/link/constants/IDE_REGISTRY.ts) first. Back
+up existing files. The rules linker removes entries with the legacy prefix
+listed under Cursor's `cleanup`, including directories and their contents. It
+can also replace the Codex command policy. It backs up edited copies before
+replacement. That backup does not cover the Cursor prefix cleanup.
 
 | Command                | Effect                                                                        |
 | ---------------------- | ----------------------------------------------------------------------------- |
@@ -13,9 +55,10 @@ use.
 | `pnpm run skills:link` | Stages canonical skills and distributes client adapters and agent definitions |
 | `pnpm run hooks:link`  | Installs managed hook scripts and integrations                                |
 
-These command names document deliberate installation; they are outside the
-repository-only verification sequence. Contributors must follow `AGENTS.md`
-authorization rules before running them.
+The `sync` script installs dependencies, builds, runs checks and runs all three
+linkers. The `update` script updates dependencies first and then runs `sync`.
+Both change your agent environment. Contributors must follow the authorization
+rules in [AGENTS.md](../AGENTS.md) before running any installer.
 
 The canonical skill directory is `~/.agents/skills`. Claude uses the Claude
 bundle; portable output supports other clients. Codex consumes canonical skills
@@ -36,9 +79,13 @@ native registrations or unrelated handlers.
 
 ## Claude Code plugin
 
-The plugin root is `dist/plugins/claude/`; its manifest is
-`.claude-plugin/plugin.json` beneath that root. Skills, agents, and hooks are
-packaged together. Follow the
+The plugin root is `dist/plugins/claude/`. Its manifest is
+`.claude-plugin/plugin.json` beneath that root. The plugin does not include the
+separate rule tree under `dist/global/`. Inspect `hooks/hooks.json` before
+loading it. The Stop hook can read the session transcript and run a project's
+declared check after edits. It can return the end of a failed check's output to
+the client. A timeout or a missing timeout utility can leave you without a
+result. Follow the
 [Claude Code plugin documentation](https://code.claude.com/docs/en/plugins) to
 load a local plugin or install through a marketplace.
 
@@ -48,16 +95,21 @@ installed skills.
 
 ## Private instance
 
+The public repository includes the policy code, client adapters, schemas and
+tests. You supply the settings for your machine.
+
 The sanitized manifests under `examples/machine/` describe MCP servers,
 connector health expectations, and security configuration. Copy examples into a
 private instance and adapt them before inspecting a plan. Example servers are
 illustrative; install executables and configure their paths before declaring
 them required.
 
-Machine commands accept `--instance <directory>`. Without that option they use
-`AGENTS_MACHINE_DIR`, then `machine/` in the checkout. That local directory is
-ignored. Keep credentials in approved storage and reference environment
-variables from manifests.
+Keep account identities, customer lists, authentication state, machine
+manifests, private guidance, conversations and operating history outside the
+public files. Machine commands accept `--instance <directory>`. Without that
+option they use `AGENTS_MACHINE_DIR`, then `machine/` in the checkout. That
+local directory is ignored. Keep credentials in approved storage and reference
+environment variables from manifests.
 
 Inspect an instance with `pnpm run machine:diff` and the relevant flags. Apply
 and rollback are separate mutations. Review the plan, snapshot behavior, and
