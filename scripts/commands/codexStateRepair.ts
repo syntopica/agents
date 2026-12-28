@@ -14,7 +14,7 @@ export const main = async () => {
   const report = await inspectCodexState(codexDir)
   const corruptDerived = report.databases.some(
     ({ path, status }) =>
-      path.endsWith('memories_1.sqlite') && status === 'corrupt',
+      path === join(codexDir, 'memories_1.sqlite') && status === 'corrupt',
   )
   const plan = {
     corruptDerivedDatabase: corruptDerived,
