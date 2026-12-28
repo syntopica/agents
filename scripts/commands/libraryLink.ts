@@ -112,6 +112,7 @@ export const main = async () => {
     target === 'claude'
       ? await pruneParkedLinks({
           manifest,
+          target,
           skillsRoot,
           linkDir,
           keep: links.map((link) => link.target),

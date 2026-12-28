@@ -35,7 +35,13 @@ void test('prune removes only symlinks into the library tree of parked entries',
     )
     await symlink(outside, join(linkDir, 'elsewhere'))
 
-    const input = { manifest, skillsRoot, linkDir, keep: [] as string[] }
+    const input = {
+      manifest,
+      target: 'claude' as const,
+      skillsRoot,
+      linkDir,
+      keep: [] as string[],
+    }
 
     const planned = await pruneParkedLinks({ ...input, dryRun: true })
     assert.deepEqual(
@@ -62,6 +68,37 @@ void test('prune removes only symlinks into the library tree of parked entries',
   }
 })
 
+void test('prune removes the link of a child whose targets no longer name this one', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'rocket-agents-prune-'))
+  try {
+    const skillsRoot = join(root, 'library', 'skills')
+    const linkDir = join(root, 'home', 'skills')
+    await mkdir(linkDir, { recursive: true })
+    for (const name of ['forCodex', 'forClaude']) {
+      const target = join(skillsRoot, 'live', name)
+      await mkdir(target, { recursive: true })
+      await symlink(target, join(linkDir, name))
+    }
+
+    const removed = await pruneParkedLinks({
+      manifest,
+      target: 'claude',
+      skillsRoot,
+      linkDir,
+      keep: [],
+      dryRun: false,
+    })
+    assert.deepEqual(removed, ['forCodex'])
+    await assert.rejects(lstat(join(linkDir, 'forCodex')))
+    assert.equal(
+      (await lstat(join(linkDir, 'forClaude'))).isSymbolicLink(),
+      true,
+    )
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 void test('prune spares a link the same run is about to keep', async () => {
   const root = await mkdtemp(join(tmpdir(), 'rocket-agents-prune-'))
   try {
@@ -74,6 +111,7 @@ void test('prune spares a link the same run is about to keep', async () => {
 
     const removed = await pruneParkedLinks({
       manifest,
+      target: 'claude',
       skillsRoot,
       linkDir,
       keep: [target],
@@ -89,6 +127,7 @@ void test('prune spares a link the same run is about to keep', async () => {
 void test('prune tolerates a link directory that does not exist', async () => {
   const removed = await pruneParkedLinks({
     manifest,
+    target: 'claude',
     skillsRoot: '/nonexistent/library/skills',
     linkDir: '/nonexistent/home/skills',
     keep: [],

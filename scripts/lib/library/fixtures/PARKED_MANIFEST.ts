@@ -8,5 +8,7 @@ export const PARKED_MANIFEST: CurationManifest = {
     shelvedBundle: { state: 'parked' },
     realDir: { state: 'parked' },
     elsewhere: { state: 'parked' },
+    'live/forCodex': { state: 'adopted', targets: ['codex'] },
+    'live/forClaude': { state: 'adopted', targets: ['claude'] },
   },
 }
