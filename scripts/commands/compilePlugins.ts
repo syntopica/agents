@@ -1,6 +1,7 @@
 import { promises as fs } from 'node:fs'
 import { CODEX_AGENTS_DIST_DIR } from '../constants/CODEX_AGENTS_DIST_DIR'
 import { DIST_SKILLS_DIR } from '../constants/DIST_SKILLS_DIR'
+import { RULES_DIR } from '../constants/RULES_DIR'
 import { SRC_AGENTS_DIR } from '../constants/SRC_AGENTS_DIR'
 import { SRC_HOOKS_DIR } from '../constants/SRC_HOOKS_DIR'
 import { compileAgentsForCodex } from '../lib/link/operations/compileAgentsForCodex'
@@ -10,6 +11,7 @@ import { copyAgentsIntoPluginRoot } from '../lib/plugins/builders/copyAgentsInto
 import { copyFlatSkillsIntoPluginRoot } from '../lib/plugins/builders/copyFlatSkillsIntoPluginRoot'
 import { copyHooksIntoPluginRoot } from '../lib/plugins/builders/copyHooksIntoPluginRoot'
 import { readPackageJson } from '../lib/plugins/builders/readPackageJson'
+import { copyDirRecursive } from '../operations/copyDirRecursive'
 import { COMPILE_PLUGIN_PATHS } from './constants/COMPILE_PLUGIN_PATHS'
 
 export const main = async () => {
@@ -35,6 +37,10 @@ export const main = async () => {
     distSkillsDir: DIST_SKILLS_DIR,
     pluginSkillsDir: p.CLAUDE_PLUGIN_SKILLS_DIR,
   })
+
+  // The skills name their rules as `@rules/<path>`, relative to the plugin root.
+  await fs.rm(p.CLAUDE_PLUGIN_RULES_DIR, { recursive: true, force: true })
+  await copyDirRecursive(RULES_DIR, p.CLAUDE_PLUGIN_RULES_DIR)
 
   const agents = await copyAgentsIntoPluginRoot({
     srcAgentsDir: SRC_AGENTS_DIR,
