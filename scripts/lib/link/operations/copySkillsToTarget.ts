@@ -1,18 +1,14 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import { cleanGlobalPrefix } from './cleanGlobalPrefix'
 import type { CopySkillsToTargetInput } from './types/CopySkillsToTargetInput'
 
 export const copySkillsToTarget = async ({
   sourceDir,
   targetDir,
   skillNames,
-  prefix,
   flatten = false,
 }: CopySkillsToTargetInput) => {
   await fs.mkdir(targetDir, { recursive: true })
-
-  const cleaned = await cleanGlobalPrefix(targetDir, prefix)
 
   const copied = []
 
@@ -27,5 +23,5 @@ export const copySkillsToTarget = async ({
     copied.push(skillName)
   }
 
-  return { cleaned, copied }
+  return { copied }
 }

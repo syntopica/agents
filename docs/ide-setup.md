@@ -44,10 +44,8 @@ has made in a temporary file so it can skip repeats.
 Each linker can change several clients. Review the
 [rule destinations](../scripts/lib/link/constants/IDE_RULE_TARGETS.ts) and
 [skill destinations](../scripts/lib/link/constants/IDE_REGISTRY.ts) first. Back
-up existing files. The rules linker removes entries with the legacy prefix
-listed under Cursor's `cleanup`, including directories and their contents. It
-can also replace the Codex command policy. It backs up edited copies before
-replacement. That backup does not cover the Cursor prefix cleanup.
+up existing files. The rules linker can replace the Codex command policy. It
+backs up edited copies before replacement.
 
 | Command                | Effect                                                                        |
 | ---------------------- | ----------------------------------------------------------------------------- |

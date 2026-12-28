@@ -22,7 +22,6 @@ export const processTarget = async (
   const usesCanonicalDirectory =
     target.skillsDir === undefined || target.linkStrategy === undefined
   let links: CapabilityTarget['links']
-  let cleanup: NonNullable<CapabilityTarget['cleanup']>
   if (target.skillsDir === undefined || target.linkStrategy === undefined) {
     links = [
       {
@@ -31,7 +30,6 @@ export const processTarget = async (
         method: 'native' as const,
       },
     ]
-    cleanup = []
   } else {
     const skillsDir = target.skillsDir
     const strategy = target.linkStrategy
@@ -43,14 +41,12 @@ export const processTarget = async (
       ),
       method: strategy,
     }))
-    cleanup = [{ dir: skillsDir, prefix: 'busirocket-' }]
   }
   const result = await applyCapabilityLinks({
     id: target.id,
     capability: 'skills',
     support: 'supported',
     detectPaths,
-    cleanup,
     ...(target.linkStrategy === 'copy' && target.skillsDir !== undefined
       ? { copiesDir: target.skillsDir }
       : {}),

@@ -10,10 +10,6 @@ import { ROOT } from './ROOT'
 export const IDE_RULE_TARGETS: RuleTarget[] = [
   {
     ide: findIde('cursor'),
-    cleanup: {
-      dir: path.join(HOME, '.cursor', 'rules'),
-      prefix: 'busirocket-',
-    },
     links: [
       {
         source: path.join(ROOT, 'dist', 'global', '.cursor', 'rules'),

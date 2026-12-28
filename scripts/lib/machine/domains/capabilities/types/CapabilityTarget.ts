@@ -4,7 +4,6 @@ export interface CapabilityTarget {
   support: 'supported' | 'unsupported'
   reason?: string
   detectPaths: string[]
-  cleanup?: { dir: string; prefix: string }[]
   /** Where copies this target recorded earlier and no longer makes are removed. */
   copiesDir?: string
   /** Copies an earlier release made elsewhere. */

@@ -4,9 +4,8 @@ import { pathExists } from './pathExists'
 import { removeSkillEntry } from './removeSkillEntry'
 
 // Repo skills live under namespace subdirectories of the canonical dir
-// (e.g. core/brp-docs). Root-level prefix cleanup never reaches them, so a
-// skill removed from the repo would otherwise persist in the namespace
-// forever. Only namespaces present in the current skill set are touched;
+// (e.g. core/brp-docs). A skill removed from the repo would otherwise persist
+// in the namespace forever. Only namespaces present in the current skill set are touched;
 // root-level entries (externally installed skills) are never removed here.
 export const removeStaleNamespaceEntries = async (
   targetDir: string,

@@ -1,6 +1,5 @@
 import { join } from 'node:path'
 import { HOME } from '../../../link/constants/HOME'
-import { cleanGlobalPrefix } from '../../../link/operations/cleanGlobalPrefix'
 import { linkOneWithBackup } from '../../../link/operations/linkOneWithBackup'
 import { pathExists } from '../../../link/operations/pathExists'
 import { copyCapabilityLink } from './copyCapabilityLink'
@@ -32,9 +31,6 @@ export const applyCapabilityLinks = async (
   }
 
   const cleaned: string[] = []
-  for (const cleanup of target.cleanup ?? []) {
-    cleaned.push(...(await cleanGlobalPrefix(cleanup.dir, cleanup.prefix)))
-  }
   if (target.copiesDir !== undefined) {
     cleaned.push(
       ...(await removeRetiredCopies(
