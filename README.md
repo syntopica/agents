@@ -164,7 +164,10 @@ it and lets the context skills search it through your own configuration.
 
 Read
 [CONTRIBUTING.md](https://github.com/syntopica/.github/blob/main/CONTRIBUTING.md)
-before proposing a change. Report bugs in
+before proposing a change. `pnpm run check` runs type, format and lint checks,
+rule and skill validation, the tests, the code quality checks and the dependency
+audit, and changes no source file. `pnpm run format` and `pnpm run lint:fix` are
+the commands that write. Report bugs in
 [Issues](https://github.com/syntopica/agents/issues). For a security problem,
 follow [SECURITY.md](https://github.com/syntopica/.github/blob/main/SECURITY.md)
 and use the
