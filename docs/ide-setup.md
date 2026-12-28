@@ -39,6 +39,11 @@ The router matches the word `README`. An unmatched prompt can produce no output.
 When the client supplies a session ID, the router records which suggestions it
 has made in a temporary file so it can skip repeats.
 
+Some suggestions name a skill that another project publishes, such as
+`frontend-design`, `tadu-work`, `orca-cli` or the `superpowers:` skills. This
+repository does not install them. To list the suggestions your client cannot
+follow, run `pnpm run library:router-audit`.
+
 ## Global installation
 
 Each linker can change several clients. Review the
@@ -78,12 +83,13 @@ native registrations or unrelated handlers.
 ## Claude Code plugin
 
 The plugin root is `dist/plugins/claude/`. Its manifest is
-`.claude-plugin/plugin.json` beneath that root. The plugin does not include the
-separate rule tree under `dist/global/`. Inspect `hooks/hooks.json` before
-loading it. The Stop hook can read the session transcript and run a project's
-declared check after edits. It can return the end of a failed check's output to
-the client. A timeout or a missing timeout utility can leave you without a
-result. Follow the
+`.claude-plugin/plugin.json` beneath that root. A skill names its rules as
+`@rules/<path>`: they are the files under the plugin's `rules/` folder. Claude
+Code does not load that folder on its own. Inspect `hooks/hooks.json` before
+loading the plugin. The Stop hook can read the session transcript and run a
+project's declared check after edits. It can return the end of a failed check's
+output to the client. A timeout or a missing timeout utility can leave you
+without a result. Follow the
 [Claude Code plugin documentation](https://code.claude.com/docs/en/plugins) to
 load a local plugin or install through a marketplace.
 

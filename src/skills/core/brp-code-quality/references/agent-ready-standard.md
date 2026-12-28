@@ -1,12 +1,12 @@
 # Agent-Ready Repository Standard
 
 How to document a repository so AI coding agents (and new humans) can work in it
-without a guide. First applied to a client repository (PR #3); use that repo as
-the reference implementation.
+without a guide. For an example, read the
+[AGENTS.md of this project](https://github.com/syntopica/agents/blob/main/AGENTS.md).
 
 Sources: Anthropic's Claude Code best practices (code.claude.com/docs), the
-AGENTS.md open spec (agents.md, 60+ tools), and hard-won incidents (the client
-outage of 2026-08-03 traced back to undocumented deploy behavior).
+AGENTS.md open spec (agents.md, 60+ tools), and incidents, such as an outage in
+2026 that traced back to undocumented deploy behavior.
 
 ## The three files
 
@@ -60,9 +60,8 @@ Required sections, in order:
 ## Cross-repo interactions
 
 If the repo depends on or is consumed by another repo, name it and link its
-README/AGENTS.md (the Slack/Gauri pattern: cross-package interactions always
-documented, READMEs link to each other). An agent working in repo A must be able
-to discover that repo B's deploy consumes A's image.
+README/AGENTS.md, and have the two READMEs link to each other. An agent working
+in repo A must be able to discover that repo B's deploy consumes A's image.
 
 ## Maintenance rules
 
