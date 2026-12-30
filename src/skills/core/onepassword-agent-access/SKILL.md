@@ -110,6 +110,20 @@ Three traps, each met on a real machine:
 A machine that should not read every vault gets its own service account with a
 narrower grant, never a copy of the broad token.
 
+## Reading many items at once
+
+Met on 2026-12-30 with op reading a whole account through the desktop app:
+
+- **`No accounts configured for use with 1Password CLI` can be a macOS denial.**
+  macOS may refuse a terminal application access to the 1Password group
+  container (`Operation not permitted` on it). `op` in that application then
+  sees no account and never asks for the fingerprint. Run it from an application
+  that has the access, or through `ssh -tt <host>`, which showed the prompt.
+  Leave the privacy permission to the owner.
+- **One SSH key item fails its whole batch.** `op item get - --format json`
+  stops with `"private_key" isn't a field`. Leave out items of category
+  `SSH_KEY`, log stderr, and split a failed batch in halves to isolate the item.
+
 ## Prompts that are not the CLI
 
 - **The SSH agent** asks per application, or per application _and terminal
