@@ -23,6 +23,9 @@ from shell_commands import (  # noqa: E402
 # Commands that cannot burn a night unobserved.
 TRIVIAL = {"sleep", "echo", "printf", "true", "false", ":", "cd", "wait", "disown"}
 TRIVIAL |= BLOCK_ENDS
+# A reasoning agent is quiet while it thinks, so a stall guard would kill it, and
+# `orca ... wait` carries its own limit.
+TRIVIAL |= {"ask-codex", "ask-claude", "codex", "claude", "orca"}
 DETACHERS = {"nohup", "setsid"}
 LIMITS = {"timeout", "gtimeout"}
 WATCHER = re.compile(r"watch-progress|stall-guard|watchdog")
@@ -35,7 +38,8 @@ REMINDER = (
     "watched and what threshold kills it. Liveness, %CPU and elapsed time are not "
     "progress. To stop a stuck run later, signal the process group "
     "(`kill -TERM -<pgid>`), not the script pid - bash defers its trap until the "
-    "blocked pipeline returns."
+    "blocked pipeline returns. Never guard a reasoning agent (Codex, Claude) this "
+    "way: open it as an Orca session."
 )
 
 

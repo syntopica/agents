@@ -95,6 +95,17 @@ void test('stays silent on commands that cannot stall for hours', () => {
   assert.equal(runBackgroundJobGuard('{ sleep 5; echo ready; } &'), null)
 })
 
+void test('stays silent on a reasoning agent, which a guard would kill', () => {
+  for (const command of [
+    'ask-codex --headless --yolo "Review the diff" &',
+    'nohup ask-claude "Translate" > out.md &',
+    'orca terminal wait --terminal t --for tui-idle --timeout-ms 3600000',
+  ]) {
+    assert.equal(runBackgroundJobGuard(command, true), null, command)
+  }
+  assert.notEqual(runBackgroundJobGuard('ask-codex "x" & ./job.sh &'), null)
+})
+
 void test('ignores tools other than Bash', () => {
   assert.equal(runBackgroundJobGuard('nohup ./job.sh &', true, 'Read'), null)
 })

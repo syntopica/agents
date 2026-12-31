@@ -122,29 +122,21 @@ Run it from the run directory. It needs the network for research and images. The
 screenshots go in with `-i` as well as on disk. Keep the prompt before the `-i`
 flags: `-i` takes several files, so a prompt after it is read as an image.
 
-First read the `codex` skill's fast path and build `codex_mcp_args` in the same
-shell. Continue only when its CLI preflight reports `No enabled MCP servers`.
-The empty-map override and a fixed Atrium-only override do not establish
-isolation from configured servers, plugins and apps.
-
 ```bash
-codex --search exec --skip-git-repo-check --yolo "${codex_mcp_args[@]}" \
+ask-codex -c web_search='"live"' --yolo \
   "Read prompt.md in the current directory fully and execute it." \
-  -i desktop-<screen>.png -i phone-<screen>.png \
-  < /dev/null > codex.log 2>&1
+  -i desktop-<screen>.png -i phone-<screen>.png
 ```
 
-Run it under `timeout 1200` and wait for it. Inside Orca (`ORCA_TERMINAL_HANDLE`
-set) delegate it instead as a supervised interactive worker, so the owner sees
-Codex's own TUI in a tab and can type into it: `orca orchestration run-create`,
-then
-`orca orchestration worker-start --spec "Read prompt.md in <run-dir> fully and execute it." --worktree current --agent codex`,
-then `orca orchestration check --wait --types "worker_done,escalation,question"`
-(full loop in the `codex` skill). The same holds for redirect mode (owner
-request, 2026-10-15). Generated images are first written under
-`~/.codex/generated_images/<session>/` and copied by Codex to the requested
-path. If a `mockup-*.png` is missing, look there before re-running. To fix a
-mockup, `codex exec resume <SESSION_ID>` with the rejection, not a new run.
+Inside Orca this opens Codex in its own tab, where the owner can watch it and
+type, and prints the commands to wait, read and send it a message. Set no
+`timeout` and no silence guard on it: a run that is thinking or drawing is quiet
+for many minutes. The same holds for redirect mode (owner request, 2026-10-15).
+Generated images are first written under `~/.codex/generated_images/<session>/`
+and copied by Codex to the requested path. If a `mockup-*.png` is missing, look
+there before re-running. To fix a mockup, send the rejection to the open
+session, or `ask-codex resume <session-id> "<rejection>"` when its tab is
+closed, not a new run.
 
 ## ChatGPT (web) instead of Codex
 

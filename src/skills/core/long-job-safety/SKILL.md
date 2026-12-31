@@ -75,6 +75,19 @@ offsite backup agent, `backupd` and `mdsync` all wait on the same disk, so they
 amplify contention rather than causing it; a job that writes gigabytes into an
 indexed volume pays for that write twice.
 
+## A reasoning agent is not a job to guard
+
+Codex, Claude and any other agent can think for many minutes without writing a
+line, so silence says nothing about them. On 2026-12-31 a 600 s silence guard
+killed a Codex legal review while it was composing its final answer, and the
+answer file stayed empty. Open the agent as an interactive session in an Orca
+tab (`ask-codex` does it), with no `timeout` and no watchdog. Wait with
+`orca terminal wait --for tui-idle --timeout-ms <ms>`, whose timeout ends the
+wait and not the agent; look at the session before calling it stuck, and send it
+a message rather than a signal. A session that was cut is recovered with
+`ask-codex resume <session-id> "<prompt>"`. The guard below is for processes
+that do mechanical work.
+
 ## Arm the guard at launch
 
 **A background job is not launched until its guard is launched.** Both go in the
