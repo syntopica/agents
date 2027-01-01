@@ -10,5 +10,8 @@
 - [ ] The project's own type-check, lint and tests pass.
 - [ ] Changes live in tokens and shared components where the pattern repeats.
 - [ ] No invented data, copy or feature reached the screen.
+- [ ] Operational screens passed the
+      [data and settings review](data-and-settings.md) or identify the scenarios
+      that remain unverified.
 - [ ] Before and after screenshots of the same route, viewport and scheme were
       shown to the person, with one line per change.

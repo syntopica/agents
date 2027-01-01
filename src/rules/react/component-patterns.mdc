@@ -43,6 +43,14 @@ Avoid repeating the parent name in child filenames.
 - Use `useCallback` for handlers passed to children to avoid unnecessary re-renders.
 - Consider `React.memo` for purely presentational components.
 
+## Settings in operational screens
+
+- Keep stable defaults in a searchable or clearly named configuration area.
+- Put frequent view controls beside the task. State whose view changes and for how long.
+- Keep exceptions on the affected record or draft. Show the inherited value, its source,
+  what will change and how to restore it. A shortcut to shared settings must disclose
+  the wider scope before a change. Keep advanced options reachable.
+
 ## Accessibility
 
 - Use semantic HTML where appropriate.

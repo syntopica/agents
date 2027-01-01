@@ -17,6 +17,10 @@ Keep one rule in
 translates its file patterns for each client that supports them. You can compare
 the results before installing anything in your editors.
 
+For operational interfaces, the
+[data and settings review](src/skills/core/design-quality/references/data-and-settings.md)
+explains how to exercise long values and verify which records a setting affects.
+
 `agents` is the repository for Rocket Agents. BRP is its workflow protocol and
 router, which matches requests to procedures such as debugging or code review.
 

@@ -67,6 +67,11 @@ rule cannot see.
 The run leaves `.codeality-ui/report.json` (findings and the screenshot path of
 every route x viewport x scheme) and `.codeality-ui/screens/*.png`.
 
+For operational screens, apply the
+[data and settings review](references/data-and-settings.md) before presenting a
+design. A visual proposal remains separate from the product. Record untested
+states even when the automated check has no findings.
+
 ## 2. check mode
 
 Group findings by route, then by rule, errors first. One line each:

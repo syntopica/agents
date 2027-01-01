@@ -50,6 +50,17 @@ execution against whatever data the window holds.
 
 ## What to assert, per surface
 
+For settings, exercise a shared default, a personal view and a single-record
+override independently in a disposable fixture. Verify the source shown, restore
+the default and reopen the affected record and a sibling. Confirm that unrelated
+documents and other users kept their values. Record any scope or persistence
+boundary the fixture cannot prove.
+
+For data screens, follow extreme values through every place they appear. Verify
+the actual rendered text, expansion and reachable actions at narrow,
+intermediate and desktop widths. A successful list check leaves the detail,
+editor, dialog and export unverified until each is exercised.
+
 Rendering, in order of how often each one has actually been wrong:
 
 - **It paints its own data.** An empty list, a zero count, a skeleton that never
