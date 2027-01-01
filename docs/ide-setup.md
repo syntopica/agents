@@ -120,6 +120,30 @@ and rollback are separate mutations. Review the plan, snapshot behavior, and
 authorization before invoking either. A public example is not an approved
 configuration for an existing machine.
 
+## Shared plugin settings
+
+When two profiles link to the same `settings.json`, use the same enablement
+value for each plugin in both profiles in `plugins.json`. Set
+`CLAUDE_SECONDARY_CONFIG_DIR` to the secondary directory name under your home if
+it differs from the default. With the instance directory configured, preview
+changes from the checkout.
+
+```sh
+pnpm run machine:diff -- --domain plugins --json
+```
+
+The planner resolves symbolic links and schedules each shared enable or disable
+once through the primary profile. Independent files retain separate operations.
+When both profiles request different states for a shared file, the plugins
+domain fails before running plugin commands. Align the manifest flags and repeat
+the preview. A missing manifest skips this domain. Check the instance path if
+that happens.
+
+After an authorized apply, repeat the preview. A matching plugin needs no
+further enable or disable. Manual version pins can remain in the report. Use
+`pnpm run machine:diff -- --help` or `pnpm run machine:apply -- --help` to
+inspect the available flags without applying changes.
+
 ## Diagnostics
 
 | Command                      | Reports                                                  |

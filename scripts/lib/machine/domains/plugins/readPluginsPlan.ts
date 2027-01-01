@@ -1,5 +1,7 @@
 import { plan } from './plan'
+import { planSharedSettings } from './planSharedSettings'
 import { read } from './read'
+import { toRealPath } from './toRealPath'
 import type { PluginsPlan } from './types/PluginsPlan'
 import type { ReadPluginsPlanInput } from './types/ReadPluginsPlanInput'
 
@@ -26,8 +28,12 @@ export const readPluginsPlan = async ({
   }
 
   try {
-    const state = await read(paths)
-    return { ok: true, changes: plan({ manifest: parsed.manifest, state }) }
+    const input = { manifest: parsed.manifest, state: await read(paths) }
+    const personal = await toRealPath(paths.settings['claude-personal'])
+    const secondary = await toRealPath(paths.settings['claude-secondary'])
+    return personal === secondary
+      ? planSharedSettings(input)
+      : { ok: true, changes: plan(input) }
   } catch (error) {
     return { ok: false, status: 'failed', messages: [(error as Error).message] }
   }

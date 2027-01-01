@@ -7,6 +7,7 @@ import { loadMcpManifest } from '../lib/machine/cli/loadMcpManifest'
 import { loadPluginsManifest } from '../lib/machine/cli/loadPluginsManifest'
 import { loadSecurityManifest } from '../lib/machine/cli/loadSecurityManifest'
 import { loadServicesManifest } from '../lib/machine/cli/loadServicesManifest'
+import { machinePlanHelp } from '../lib/machine/cli/machinePlanHelp'
 import { resolveCapabilityTargets } from '../lib/machine/cli/resolveCapabilityTargets'
 import { resolveClaudeSettingsPaths } from '../lib/machine/cli/resolveClaudeSettingsPaths'
 import { resolveOwnedPath } from '../lib/machine/cli/resolveOwnedPath'
@@ -37,6 +38,10 @@ import { toRunReport } from '../lib/machine/report/toRunReport'
 import type { DomainResult } from '../lib/machine/types/DomainResult'
 
 export const main = async () => {
+  if (process.argv.slice(2).some((arg) => arg === '--help' || arg === '-h')) {
+    console.log(machinePlanHelp('diff'))
+    return
+  }
   assertKnownFlags(process.argv, MACHINE_DIFF_FLAGS)
 
   const home = homedir()

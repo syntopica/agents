@@ -154,15 +154,16 @@ it and lets the context skills search it through your own configuration.
 
 ## Documentation
 
-| Guide                                                                                                                        | What it covers                                                            |
-| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| [Client setup](https://github.com/syntopica/agents/blob/main/docs/ide-setup.md)                                              | Build outputs, global installation, diagnostics and private configuration |
-| [Architecture](https://github.com/syntopica/agents/blob/main/docs/architecture.md)                                           | How the compiler, client adapters and snapshots work                      |
-| [Connector authentication](https://github.com/syntopica/agents/blob/main/docs/runbooks/claude-connector-authentication.md)   | Checking a connection under the right profile                             |
-| [Names](https://github.com/syntopica/agents/blob/main/docs/adr/0001-rocket-agents-repository-family.md)                      | Rocket Agents and BRP                                                     |
-| [Public and private data](https://github.com/syntopica/agents/blob/main/docs/adr/0002-public-engine-and-private-instance.md) | What belongs outside this repository                                      |
-| [Repository standard](https://github.com/syntopica/agents/blob/main/docs/agent-ready-repo-standard.md)                       | Writing project instructions for agents                                   |
-| [Contributor guide](https://github.com/syntopica/agents/blob/main/docs/contributing.md)                                      | Source files, build checks and tests                                      |
+| Guide                                                                                                                        | What it covers                                                                             |
+| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [Client setup](https://github.com/syntopica/agents/blob/main/docs/ide-setup.md)                                              | Build outputs, global installation, diagnostics and private configuration                  |
+| [Shared plugin settings](https://github.com/syntopica/agents/blob/main/docs/ide-setup.md#shared-plugin-settings)             | Preview plugin changes once per shared settings file and resolve conflicting profile flags |
+| [Architecture](https://github.com/syntopica/agents/blob/main/docs/architecture.md)                                           | How the compiler, client adapters and snapshots work                                       |
+| [Connector authentication](https://github.com/syntopica/agents/blob/main/docs/runbooks/claude-connector-authentication.md)   | Checking a connection under the right profile                                              |
+| [Names](https://github.com/syntopica/agents/blob/main/docs/adr/0001-rocket-agents-repository-family.md)                      | Rocket Agents and BRP                                                                      |
+| [Public and private data](https://github.com/syntopica/agents/blob/main/docs/adr/0002-public-engine-and-private-instance.md) | What belongs outside this repository                                                       |
+| [Repository standard](https://github.com/syntopica/agents/blob/main/docs/agent-ready-repo-standard.md)                       | Writing project instructions for agents                                                    |
+| [Contributor guide](https://github.com/syntopica/agents/blob/main/docs/contributing.md)                                      | Source files, build checks and tests                                                       |
 
 ## Contributing
 

@@ -9,6 +9,7 @@ import { loadMcpManifest } from '../lib/machine/cli/loadMcpManifest'
 import { loadPluginsManifest } from '../lib/machine/cli/loadPluginsManifest'
 import { loadSecurityManifest } from '../lib/machine/cli/loadSecurityManifest'
 import { loadServicesManifest } from '../lib/machine/cli/loadServicesManifest'
+import { machinePlanHelp } from '../lib/machine/cli/machinePlanHelp'
 import { resolveCapabilityTargets } from '../lib/machine/cli/resolveCapabilityTargets'
 import { resolveClaudeSettingsPaths } from '../lib/machine/cli/resolveClaudeSettingsPaths'
 import { resolveOwnedPath } from '../lib/machine/cli/resolveOwnedPath'
@@ -51,7 +52,11 @@ import { resolveLinkedFiles } from '../lib/machine/runs/resolveLinkedFiles'
 import type { DomainResult } from '../lib/machine/types/DomainResult'
 
 export const main = async () => {
-  // An unrecognised flag such as --help must never fall through to a real apply.
+  if (process.argv.slice(2).some((arg) => arg === '--help' || arg === '-h')) {
+    console.log(machinePlanHelp('apply'))
+    return
+  }
+  // Reject unknown flags before creating any snapshot or writing settings.
   assertKnownFlags(process.argv, MACHINE_APPLY_FLAGS)
 
   const home = homedir()
