@@ -1,7 +1,4 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import path from 'node:path'
 import test from 'node:test'
 import { runUnrequestedDisclaimerGuard } from './runUnrequestedDisclaimerGuard'
 
@@ -19,7 +16,7 @@ void test('reports a disclaimer the call has just written', () => {
   ]) {
     assert.match(
       String(runUnrequestedDisclaimerGuard('Write', { content })),
-      /did not ask for one/,
+      /This call wrote a disclaimer/,
       content,
     )
   }
@@ -57,26 +54,5 @@ void test('stays silent on other writes, kept text, quotes and searches', () => 
       null,
       JSON.stringify(input),
     )
-  }
-})
-
-void test('stays silent when the user asked for a disclaimer', async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), 'disclaimer-'))
-  const transcript = path.join(dir, 'transcript.jsonl')
-  const call = ['Write', { content: 'Not legal advice.' }] as const
-  try {
-    const user = (content: unknown) =>
-      `${JSON.stringify({ type: 'user', message: { role: 'user', content } })}\n`
-    await writeFile(transcript, user('Write the page'))
-    assert.ok(runUnrequestedDisclaimerGuard(...call, transcript))
-    await writeFile(
-      transcript,
-      user([{ type: 'tool_result', content: 'disclaimer' }]),
-    )
-    assert.ok(runUnrequestedDisclaimerGuard(...call, transcript))
-    await writeFile(transcript, user('Add a legal disclaimer at the end'))
-    assert.equal(runUnrequestedDisclaimerGuard(...call, transcript), null)
-  } finally {
-    await rm(dir, { recursive: true, force: true })
   }
 })

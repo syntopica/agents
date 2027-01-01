@@ -9,13 +9,11 @@ import type { RunUnrequestedDisclaimerGuardParsed } from './types/RunUnrequested
  *
  * @param {string} toolName - Tool that made the write.
  * @param {Record<string, unknown>} toolInput - Input of that tool call.
- * @param {string} transcriptPath - Session transcript holding the user's messages.
  * @returns {string | null} - Context for the agent, or null when silent.
  */
 export const runUnrequestedDisclaimerGuard = (
   toolName: string,
   toolInput: Record<string, unknown>,
-  transcriptPath = '',
 ): string | null => {
   const repoRoot = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
@@ -27,7 +25,6 @@ export const runUnrequestedDisclaimerGuard = (
     input: JSON.stringify({
       tool_name: toolName,
       tool_input: toolInput,
-      transcript_path: transcriptPath,
     }),
     encoding: 'utf8',
   }).trim()
