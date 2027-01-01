@@ -15,6 +15,7 @@ export const keepUserCodexKeys = ({
   moved,
 }: KeepUserCodexKeysInput) => {
   const userKeys = readCodexServerKeys(contents)
+  const renderedKeys = readCodexServerKeys(toml)
 
   return toTomlStatements(toml)
     .flatMap((statement) => {
@@ -27,6 +28,7 @@ export const keepUserCodexKeys = ({
           .filter(
             ({ key }) =>
               !CODEX_RENDERED_KEYS.includes(key) &&
+              !renderedKeys.get(name)?.some((entry) => entry.key === key) &&
               (!moved.has(name) || !CODEX_ENDPOINT_KEYS.includes(key)),
           )
           .map(({ text }) => text),

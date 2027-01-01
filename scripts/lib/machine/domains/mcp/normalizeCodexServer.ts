@@ -20,6 +20,12 @@ export const normalizeCodexServer = (
     normalized.url = parseTomlScalar(record['url'])
   }
 
+  if (record['http_headers_helper'] !== undefined) {
+    normalized.http_headers_helper = parseTomlScalar(
+      record['http_headers_helper'],
+    )
+  }
+
   if (record['startup_timeout_sec'] !== undefined) {
     normalized.startup_timeout_sec = Number(
       parseTomlScalar(record['startup_timeout_sec']),

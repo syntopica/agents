@@ -16,7 +16,11 @@ export const planInstalledTarget = async ({
   const changes = planTarget({
     target,
     rendered,
-    actual: actualServersFor(target, await readTarget(target, path)),
+    actual: actualServersFor(
+      target,
+      await readTarget(target, path),
+      rendered.servers,
+    ),
     ownedNames,
   })
 

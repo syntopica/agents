@@ -20,6 +20,10 @@ export const renderCodexServer = (
     }
   } else {
     lines.push(`url = ${escapeTomlString(server.url ?? '')}`)
+    const helper = server.target_overrides?.codex?.headers_helper
+    if (helper !== undefined) {
+      lines.push(`http_headers_helper = ${escapeTomlString(helper)}`)
+    }
   }
 
   if (server.startup_timeout_sec !== undefined) {
