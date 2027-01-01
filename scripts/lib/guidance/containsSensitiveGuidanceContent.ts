@@ -12,8 +12,12 @@ export const containsSensitiveGuidanceContent = (value: string): boolean => {
     /["'](?:access_token|id_token|refresh_token|api[_-]?key|token|secret|password|authorization)["']\s*:\s*["'][^"']{8,}["']/iu.test(
       searchable,
     ) ||
-    ['api_key', 'api-key', 'token', 'secret', 'password', 'authorization'].some(
+    ['api_key', 'api-key', 'token', 'secret', 'password'].some(
       (label) => lower.includes(`${label}=`) || lower.includes(`${label}:`),
+    ) ||
+    // "That request is the authorization: say so" is prose; a header carries a scheme or a token.
+    /authorization\s*[:=]\s*(?:(?:basic|bearer|digest|token|apikey)\s+\S|(?=\S*\d)\S{8,})/u.test(
+      lower,
     ) ||
     value
       .split('\n')
